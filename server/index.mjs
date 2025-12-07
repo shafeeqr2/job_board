@@ -10,9 +10,13 @@ const PORT = process.env.PORT || 3001;
 
 app.use(express.json());
 
+// Track running scan so we can stop it on demand
+let currentScanPid = null;
+
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
 app.get('/api/jobs', (_req, res) => {
+	res.set('Cache-Control', 'no-store');
 	const dataPath = path.join(__dirname, 'data', 'jobs.json');
 	if (!fs.existsSync(dataPath)) {
 		return res.json({ jobs: [] });
@@ -60,6 +64,7 @@ app.post('/api/scan', (req, res) => {
 				SCAN_ROLES: roles && roles.length ? roles.join('|') : '',
 			},
 		});
+		currentScanPid = child.pid;
 		// Pipe child output to file and server console
 		try {
 			const stream = fs.createWriteStream(logPath, { flags: 'a' });
@@ -76,6 +81,7 @@ app.post('/api/scan', (req, res) => {
 				stream.write(msg);
 				stream.end();
 				console.log(msg.trim());
+				currentScanPid = null;
 			});
 		} catch {}
 		child.unref();
@@ -83,6 +89,47 @@ app.post('/api/scan', (req, res) => {
 	} catch (e) {
 		console.error('Failed to start crawl', e);
 		return res.status(500).json({ started: false, error: 'Failed to start crawl' });
+	}
+});
+
+// Attempt to stop a running scan (best-effort)
+app.post('/api/scan/stop', (_req, res) => {
+	try {
+		if (!currentScanPid) {
+			return res.json({ stopped: false, reason: 'no_active_scan' });
+		}
+		// Kill the entire process group started by spawn(detached: true)
+		try {
+			process.kill(-currentScanPid, 'SIGTERM');
+		} catch {
+			// fallback: try direct pid
+			try {
+				process.kill(currentScanPid, 'SIGTERM');
+			} catch {}
+		}
+		console.log('Requested stop for scan process', currentScanPid);
+		currentScanPid = null;
+		return res.json({ stopped: true });
+	} catch (e) {
+		console.error('Failed to stop scan', e);
+		return res.status(500).json({ stopped: false, error: String(e?.message || e) });
+	}
+});
+
+// Clear server-side jobs file so subsequent refresh returns empty list
+app.post('/api/clear', (_req, res) => {
+	try {
+		const dataDir = path.join(__dirname, 'data');
+		const dataPath = path.join(dataDir, 'jobs.json');
+		if (!fs.existsSync(dataDir)) {
+			fs.mkdirSync(dataDir, { recursive: true });
+		}
+		fs.writeFileSync(dataPath, '[]', 'utf8');
+		console.log('Server jobs cleared at', dataPath);
+		return res.json({ ok: true });
+	} catch (e) {
+		console.error('Failed to clear jobs.json', e);
+		return res.status(500).json({ ok: false, error: String(e?.message || e) });
 	}
 });
 

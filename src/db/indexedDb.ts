@@ -143,4 +143,17 @@ export async function clearAllJobs(): Promise<void> {
 	});
 }
 
+export async function deleteJob(id: string): Promise<void> {
+	await withStore('readwrite', async (store) => {
+		await new Promise<void>((resolve, reject) => {
+			const req = store.delete(id);
+			if ('oncomplete' in (store.transaction as any)) {
+				// some browsers only fire transaction complete
+			}
+			req.onsuccess = () => resolve();
+			req.onerror = () => reject(req.error);
+		});
+	});
+}
+
 

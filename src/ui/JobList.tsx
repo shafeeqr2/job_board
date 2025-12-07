@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useJobs } from '../state/JobsContext';
 import { StatusDropdown } from './StatusDropdown';
 import type { Job, JobStatus, RemoteType, RoleCategory, ProfileKeyword } from '../types';
@@ -28,9 +28,11 @@ export function JobList() {
 		saveCurrentAsPreferences,
 		refreshFromServer,
 		clearJobs,
+		removeJob,
 	} =
 		useJobs();
 	const [scanning, setScanning] = useState(false);
+	const scanRefreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const [sortKey, setSortKey] = useState<SortKey>('date');
 	const { profileTerms } = useJobs();
 
@@ -201,23 +203,15 @@ export function JobList() {
 						placeholder="Search (title, company, location)"
 						value={filters.search}
 						onChange={(e) => setFilters({ search: e.target.value })}
-						style={{
-							flex: 1,
-							background: 'transparent',
-							color: 'var(--text)',
-							border: '1px solid var(--border)',
-							borderRadius: 6,
-							padding: '6px 8px',
-							minWidth: 200,
-						}}
+						className="input toolbar-search"
 					/>
 				</div>
-				<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-					<span style={{ fontSize: 12, color: 'var(--muted)' }}>Sort by</span>
+				<div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+					<span className="toolbar-icon" title="Sort by">⇅</span>
 					<select
 						value={sortKey}
 						onChange={(e) => setSortKey(e.target.value as SortKey)}
-						className="select"
+						className="select select-compact"
 					>
 						<option value="date">Date</option>
 						<option value="title">Title</option>
@@ -226,7 +220,7 @@ export function JobList() {
 					</select>
 					{profileTerms.length ? (
 						<div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 8 }}>
-							<span style={{ fontSize: 12, color: 'var(--muted)' }}>Min match</span>
+							<span className="toolbar-icon" title="Min match">🎯</span>
 							<input
 								type="range"
 								min={0}
@@ -234,28 +228,46 @@ export function JobList() {
 								step={10}
 								value={filters.minMatch}
 								onChange={(e) => setFilters({ minMatch: parseInt(e.target.value, 10) })}
-								style={{ width: 140 }}
+								className="slider-compact"
 							/>
-							<span style={{ fontSize: 12, color: 'var(--text)' }}>{filters.minMatch}%</span>
+							<span className="hide-md" style={{ fontSize: 12, color: 'var(--text)' }}>{filters.minMatch}%</span>
 						</div>
 					) : null}
 					<ProfileMenu />
 					<button
 						onClick={saveCurrentAsPreferences}
-						className="btn btn-outline btn-sm"
+						className="btn btn-outline btn-sm btn-icon"
 						title="Save current filters as preferences"
 					>
 						<span style={{ fontSize: 12 }}>💾</span>
-						Save filters
 					</button>
 					<button
 						onClick={async () => {
-							if (confirm('Clear all jobs from this device? This will delete your local job list.')) {
-								await clearJobs();
-							}
+							const ok = confirm('Clear all jobs? This will remove your local list and clear the server cache until the next Scan.');
+							if (!ok) return;
+							try {
+								// Attempt to stop any running scan, and cancel any pending auto-refresh timer
+								try {
+									await fetch('/api/scan/stop', { method: 'POST' });
+								} catch {}
+								if (scanRefreshTimer.current) {
+									clearTimeout(scanRefreshTimer.current);
+									scanRefreshTimer.current = null;
+								}
+								// Clear server copy so refresh does not repopulate immediately
+								const resp = await fetch('/api/clear', { method: 'POST' });
+								if (!resp.ok) {
+									// Server didn't clear; skip refresh to avoid repopulating from stale server
+									await clearJobs();
+									return;
+								}
+							} catch {}
+							await clearJobs();
+							// Refresh UI state from server (should be empty now)
+							await refreshFromServer();
 						}}
-						className="btn btn-outline btn-sm"
-						title="Clear all local jobs"
+						className="btn btn-outline btn-sm btn-icon"
+						title="Clear local and server jobs"
 					>
 						🗑️ Clear jobs
 					</button>
@@ -273,7 +285,10 @@ export function JobList() {
 									body,
 								});
 								// give it a small delay to start, then try a refresh
-								setTimeout(() => {
+								if (scanRefreshTimer.current) {
+									clearTimeout(scanRefreshTimer.current);
+								}
+								scanRefreshTimer.current = setTimeout(() => {
 									refreshFromServer();
 								}, 3000);
 							} finally {
@@ -281,12 +296,11 @@ export function JobList() {
 								setTimeout(() => setScanning(false), 20000);
 							}
 						}}
-						className="btn btn-primary btn-sm"
+						className="btn btn-primary btn-sm btn-icon"
 						title="Scan career pages in background"
 						disabled={scanning}
 					>
 						{scanning ? <span className="spinner" aria-hidden="true" /> : <span style={{ fontSize: 12 }}>⟳</span>}
-						{scanning ? 'Scanning…' : 'Scan'}
 					</button>
 				</div>
 			</div>
@@ -304,10 +318,22 @@ export function JobList() {
 				</div>
 			) : null}
 			<table className="table">
+				<colgroup>
+					<col className="col-title" style={{ width: '24%' }} />
+					<col className="col-company" style={{ width: '14%' }} />
+					<col className="col-location" style={{ width: '18%' }} />
+					<col className="col-remote" style={{ width: '6%' }} />
+					<col className="col-role" style={{ width: '6%' }} />
+					<col className="col-match" style={{ width: '6%' }} />
+					<col className="col-posted" style={{ width: '6%' }} />
+					<col className="col-status" style={{ width: '6%' }} />
+					<col className="col-notes" style={{ width: '8%' }} />
+					<col className="col-actions" style={{ width: '6%' }} />
+				</colgroup>
 				<thead>
 					<tr style={{ textAlign: 'left', fontSize: 12, color: 'var(--muted)' }}>
-						<th>Title</th>
-						<th>
+						<th className="col-title">Title</th>
+						<th className="col-company">
 							<span>Company</span>
 							<HeaderFilter
 								label="Company"
@@ -317,7 +343,7 @@ export function JobList() {
 								minWidth={220}
 							/>
 						</th>
-						<th>
+						<th className="col-location">
 							<span>Location</span>
 							<HeaderFilter
 								label="Location"
@@ -327,7 +353,7 @@ export function JobList() {
 								minWidth={260}
 							/>
 						</th>
-						<th>
+						<th className="col-remote">
 							<span>Type</span>
 							<HeaderFilter
 								label="Type"
@@ -337,7 +363,7 @@ export function JobList() {
 								minWidth={180}
 							/>
 						</th>
-						<th>
+						<th className="col-role">
 							<span>Role</span>
 							<HeaderFilter
 								label="Role"
@@ -347,9 +373,9 @@ export function JobList() {
 								minWidth={220}
 							/>
 						</th>
-						<th>Match</th>
-						<th>Posted</th>
-						<th>
+						<th className="col-match">Match</th>
+						<th className="col-posted">Posted</th>
+						<th className="col-status">
 							<span>Status</span>
 							<HeaderFilter
 								label="Status"
@@ -359,14 +385,14 @@ export function JobList() {
 								minWidth={200}
 							/>
 						</th>
-						<th>Notes</th>
-						<th></th>
+						<th className="col-notes">Notes</th>
+						<th className="col-actions"></th>
 					</tr>
 				</thead>
 				<tbody>
 					{filtered.map((j) => (
 						<tr key={j.id}>
-							<td style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>
+							<td className="col-title" style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>
 								<div style={{ display: 'flex', flexDirection: 'column' }}>
 									<a
 										href={j.url}
@@ -379,8 +405,8 @@ export function JobList() {
 									<div style={{ fontSize: 12, color: 'var(--muted)' }}>{j.source}</div>
 								</div>
 							</td>
-							<td style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>{j.company}</td>
-							<td style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>
+							<td className="col-company" style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>{j.company}</td>
+							<td className="col-location" style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>
 								{(j.locations && j.locations.length
 									? j.locations
 									: [canonicalizeLocation(j.location || '')]
@@ -388,9 +414,9 @@ export function JobList() {
 									.filter(Boolean)
 									.join(', ') || '—'}
 							</td>
-							<td style={{ textTransform: 'capitalize' }}>{j.remoteType}</td>
-							<td style={{ textTransform: 'capitalize' }}>{j.roleCategory}</td>
-							<td>
+							<td className="col-remote" style={{ textTransform: 'capitalize' }}>{j.remoteType}</td>
+							<td className="col-role" style={{ textTransform: 'capitalize' }}>{j.roleCategory}</td>
+							<td className="col-match">
 								{profileTerms.length ? (
 									<span
 										style={{
@@ -404,11 +430,11 @@ export function JobList() {
 									'—'
 								)}
 							</td>
-							<td>{j.datePosted ? new Date(j.datePosted).toLocaleDateString() : '—'}</td>
-							<td>
+							<td className="col-posted">{j.datePosted ? new Date(j.datePosted).toLocaleDateString() : '—'}</td>
+							<td className="col-status">
 								<StatusDropdown id={j.id} value={j.status} />
 							</td>
-							<td>
+							<td className="col-notes">
 								<input
 									placeholder="Add note"
 									defaultValue={j.notes || ''}
@@ -417,12 +443,24 @@ export function JobList() {
 									style={{ width: 220 }}
 								/>
 							</td>
-							<td style={{ textAlign: 'right' }}>
+							<td className="col-actions" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+								<button
+									onClick={async () => {
+										const ok = confirm('Remove this job from your local list? This does not affect the source posting.');
+										if (!ok) return;
+										await removeJob(j.id);
+									}}
+									className="btn btn-danger btn-sm"
+									style={{ marginRight: 8 }}
+									title="Remove from local list"
+								>
+									Delete
+								</button>
 								<a
 									href={j.url}
 									target="_blank"
 									rel="noreferrer"
-									className="btn btn-accent"
+									className="btn btn-accent btn-sm"
 									style={{ textDecoration: 'none' }}
 								>
 									Open

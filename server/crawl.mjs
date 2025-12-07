@@ -4,6 +4,7 @@ import url from 'node:url';
 import { createHash } from 'node:crypto';
 import { fetchLeverJobs } from './sources/lever.mjs';
 import { fetchGreenhouseJobs } from './sources/greenhouse.mjs';
+import { fetchWorkdayJobs } from './sources/workday.mjs';
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 
@@ -103,6 +104,21 @@ function toTitleCaseCity(s) {
 function sCanRolesSplit(s) {
 	return String(s).split('|');
 }
+
+// Known corrections for mislabelled or legacy slugs/types in companies.json
+const TYPE_OVERRIDES = {
+	// Many of these vendors actually use Greenhouse
+	crowdstrike: 'greenhouse',
+	redditinc: 'greenhouse',
+};
+
+const GREENHOUSE_SLUG_OVERRIDES = {
+	// Common Greenhouse board canonical slugs
+	mondaydotcom: 'mondaycom',
+	redditinc: 'reddit',
+	zillow: 'zillowgroup', // Zillow Group board
+	netease: 'neteasegames', // NetEase Games board
+};
 
 function canonicalizeLocationServer(raw) {
 	if (!raw) return '';
@@ -259,30 +275,43 @@ async function run() {
 	const all = [];
 	const failures = [];
 	for (const entry of config) {
+		// apply type/slug overrides for known cases
+		let effType = entry.type;
+		let effCompany = entry.company;
+		if (TYPE_OVERRIDES[effCompany]) {
+			effType = TYPE_OVERRIDES[effCompany];
+		}
+		if (effType === 'greenhouse' && GREENHOUSE_SLUG_OVERRIDES[effCompany]) {
+			effCompany = GREENHOUSE_SLUG_OVERRIDES[effCompany];
+		}
 		try {
-			console.log(`Scanning ${entry.type}:${entry.company} ...`);
-			if (entry.type === 'lever') {
-				const jobs = await fetchLeverJobs(entry.company);
-				console.log(` → ${entry.company}: fetched ${jobs.length} jobs from Lever`);
+			console.log(`Scanning ${effType}:${effCompany} (orig ${entry.type}:${entry.company}) ...`);
+			if (effType === 'lever') {
+				const jobs = await fetchLeverJobs(effCompany);
+				console.log(` → ${effCompany}: fetched ${jobs.length} jobs from Lever`);
 				all.push(...jobs);
-			} else if (entry.type === 'greenhouse') {
-				const jobs = await fetchGreenhouseJobs(entry.company);
-				console.log(` → ${entry.company}: fetched ${jobs.length} jobs from Greenhouse`);
+			} else if (effType === 'greenhouse') {
+				const jobs = await fetchGreenhouseJobs(effCompany);
+				console.log(` → ${effCompany}: fetched ${jobs.length} jobs from Greenhouse`);
+				all.push(...jobs);
+			} else if (effType === 'workday') {
+				const jobs = await fetchWorkdayJobs(effCompany, entry.extra || {});
+				console.log(` → ${effCompany}: fetched ${jobs.length} jobs from Workday`);
 				all.push(...jobs);
 			} else {
-				console.log(` → ${entry.company}: skipped (unsupported type: ${entry.type})`);
+				console.log(` → ${effCompany}: skipped (unsupported type: ${effType})`);
 				failures.push({
-					company: entry.company,
-					type: entry.type,
+					company: effCompany,
+					type: effType,
 					reason: 'unsupported_adapter',
 				});
 				// Unknown type placeholder; you can add custom scrapers later
 			}
 		} catch (e) {
-			console.error('Failed to crawl', entry, e);
+			console.error('Failed to crawl', { type: effType, company: effCompany }, e);
 			failures.push({
-				company: entry.company,
-				type: entry.type,
+				company: effCompany,
+				type: effType,
 				reason: 'fetch_error',
 				error: String(e?.message || e),
 			});

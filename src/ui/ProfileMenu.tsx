@@ -94,11 +94,11 @@ export function ProfileMenu() {
 	return (
 		<span style={{ position: 'relative', display: 'inline-block' }}>
 			<button
-				className="btn btn-outline btn-sm"
+				className="btn btn-outline btn-sm btn-icon"
 				onClick={() => setOpen((s) => !s)}
 				title="Edit profile for matching"
 			>
-				👤 Profile
+				👤
 			</button>
 			{open ? (
 				<div

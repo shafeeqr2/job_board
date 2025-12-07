@@ -9,7 +9,7 @@ import type {
 	UserProfile,
 	ProfileKeyword,
 } from '../types';
-import { getAllJobs, mergeRemoteJobs, toggleFavorite as dbToggleFavorite, updateJobNotes, updateJobStatus, clearAllJobs } from '../db/indexedDb';
+import { getAllJobs, mergeRemoteJobs, toggleFavorite as dbToggleFavorite, updateJobNotes, updateJobStatus, clearAllJobs, deleteJob } from '../db/indexedDb';
 import { getPreferences, savePreferences } from '../db/preferences';
 
 export interface JobsFilters {
@@ -38,6 +38,7 @@ interface JobsContextValue {
 	setNotes: (id: string, notes: string) => Promise<void>;
 	toggleFavorite: (id: string) => Promise<void>;
 	saveCurrentAsPreferences: () => Promise<void>;
+	removeJob: (id: string) => Promise<void>;
 }
 
 const defaultFilters: JobsFilters = {
@@ -98,7 +99,7 @@ export function JobsProvider({ children }: { children: React.ReactNode }) {
 
 	const refreshFromServer = async () => {
 		try {
-			const res = await fetch('/api/jobs');
+			const res = await fetch(`/api/jobs?t=${Date.now()}`, { cache: 'no-store' });
 			if (!res.ok) return;
 			const data = (await res.json()) as JobsApiResponse;
 			const merged = await mergeRemoteJobs(
@@ -171,6 +172,11 @@ export function JobsProvider({ children }: { children: React.ReactNode }) {
 		await savePreferences(prefs);
 	};
 
+	const removeJob = async (id: string) => {
+		await deleteJob(id);
+		setJobs((cur) => cur.filter((j) => j.id !== id));
+	};
+
 	const value = useMemo<JobsContextValue>(
 		() => ({
 			jobs,
@@ -187,6 +193,7 @@ export function JobsProvider({ children }: { children: React.ReactNode }) {
 			setNotes,
 			toggleFavorite,
 			saveCurrentAsPreferences,
+			removeJob,
 		}),
 		[jobs, filters, profileKeywords, profileTerms, profileRaw],
 	);

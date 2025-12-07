@@ -1,5 +1,5 @@
 {
-  "timestamp": "2025-12-07T20:58:42.603Z",
+  "timestamp": "2025-12-07T22:46:53.115Z",
   "filters": {
     "locations": [
       "Austin, US",
@@ -26,8 +26,8 @@
     ]
   },
   "totalCompanies": 163,
-  "totalJobsFetched": 11445,
-  "totalJobsAfterFilters": 885,
+  "totalJobsFetched": 11619,
+  "totalJobsAfterFilters": 927,
   "failures": [
     {
       "company": "google",
@@ -68,7 +68,8 @@
     {
       "company": "nvidia",
       "type": "workday",
-      "reason": "unsupported_adapter"
+      "reason": "fetch_error",
+      "error": "Workday API failed: 400 {\"errorCode\":\"HTTP_400\",\"errorCaseId\":\"E5E70FMIWBAPYN\",\"httpStatus\":400,\"locale\":\"*\",\"message\":\"\",\"messageParams\":{}}"
     },
     {
       "company": "openai",
@@ -77,38 +78,14 @@
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
     },
     {
-      "company": "snowflake",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "adobe",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
       "company": "salesforce",
       "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "servicenow",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "workday",
-      "type": "workday",
-      "reason": "unsupported_adapter"
+      "reason": "fetch_error",
+      "error": "Workday API failed: 400 {\"errorCode\":\"HTTP_400\",\"errorCaseId\":\"8A5C96MIWBATEV\",\"httpStatus\":400,\"locale\":\"*\",\"message\":\"\",\"messageParams\":{}}"
     },
     {
       "company": "sap",
       "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "ibm",
-      "type": "workday",
       "reason": "unsupported_adapter"
     },
     {
@@ -186,24 +163,15 @@
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
     },
     {
-      "company": "splunk",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
       "company": "epam",
       "type": "custom",
       "reason": "unsupported_adapter"
     },
     {
       "company": "crowdstrike",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "paloaltonetworks",
-      "type": "workday",
-      "reason": "unsupported_adapter"
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
     },
     {
       "company": "fortinet",
@@ -243,18 +211,13 @@
       "reason": "unsupported_adapter"
     },
     {
-      "company": "slack",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
       "company": "box",
       "type": "greenhouse",
       "reason": "fetch_error",
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
     },
     {
-      "company": "mondaydotcom",
+      "company": "mondaycom",
       "type": "greenhouse",
       "reason": "fetch_error",
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
@@ -266,41 +229,16 @@
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
     },
     {
-      "company": "veeva",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
       "company": "docusign",
       "type": "greenhouse",
       "reason": "fetch_error",
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
     },
     {
-      "company": "ansys",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "autodesk",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "costar",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
       "company": "ringcentral",
       "type": "greenhouse",
       "reason": "fetch_error",
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
-    },
-    {
-      "company": "paycom",
-      "type": "workday",
-      "reason": "unsupported_adapter"
     },
     {
       "company": "paylocity",
@@ -321,11 +259,6 @@
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
     },
     {
-      "company": "uber",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
       "company": "doordash",
       "type": "greenhouse",
       "reason": "fetch_error",
@@ -338,17 +271,7 @@
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
     },
     {
-      "company": "redditinc",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "snap",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "zillow",
+      "company": "zillowgroup",
       "type": "greenhouse",
       "reason": "fetch_error",
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
@@ -358,16 +281,6 @@
       "type": "greenhouse",
       "reason": "fetch_error",
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
-    },
-    {
-      "company": "expedia",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "booking",
-      "type": "workday",
-      "reason": "unsupported_adapter"
     },
     {
       "company": "yelp",
@@ -388,11 +301,6 @@
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
     },
     {
-      "company": "blizzard",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
       "company": "valvesoftware",
       "type": "greenhouse",
       "reason": "fetch_error",
@@ -405,51 +313,15 @@
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
     },
     {
-      "company": "ea",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
       "company": "ubisoft",
       "type": "custom",
       "reason": "unsupported_adapter"
-    },
-    {
-      "company": "netease",
-      "type": "greenhouse",
-      "reason": "fetch_error",
-      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
     },
     {
       "company": "wealthsimple",
       "type": "greenhouse",
       "reason": "fetch_error",
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
-    },
-    {
-      "company": "telus",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "loblaw",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "rogers",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "bell",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "thomsonreuters",
-      "type": "workday",
-      "reason": "unsupported_adapter"
     },
     {
       "company": "nuvei",
@@ -463,25 +335,10 @@
       "reason": "unsupported_adapter"
     },
     {
-      "company": "kinaxis",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "opentext",
-      "type": "workday",
-      "reason": "unsupported_adapter"
-    },
-    {
       "company": "coveo",
       "type": "greenhouse",
       "reason": "fetch_error",
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
-    },
-    {
-      "company": "descartes",
-      "type": "workday",
-      "reason": "unsupported_adapter"
     },
     {
       "company": "clio",
