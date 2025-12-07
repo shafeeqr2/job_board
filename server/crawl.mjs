@@ -1,0 +1,247 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import url from 'node:url';
+import { createHash } from 'node:crypto';
+import { fetchLeverJobs } from './sources/lever.mjs';
+import { fetchGreenhouseJobs } from './sources/greenhouse.mjs';
+
+const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
+
+const CONFIG_PATH = path.join(__dirname, 'config', 'companies.json');
+const OUT_PATH = path.join(__dirname, 'data', 'jobs.json');
+const PREFS_PATH = path.join(__dirname, 'config', 'preferences.json');
+
+const ENGINEERING_KEYWORDS = [
+	'software engineer',
+	'software developer',
+	'software development',
+	'software engineering',
+	'software',
+	'backend',
+	'front end',
+	'frontend',
+	'full stack',
+	'full-stack',
+	'developer',
+	'platform engineer',
+	'distributed systems',
+	'api',
+	'typescript',
+	'node',
+	'go',
+	'rust',
+	'python',
+	'ml engineer',
+	'machine learning engineer',
+	'ai',
+	'artificial intelligence',
+	'devops',
+	'sre',
+];
+
+function hashId(s) {
+	return createHash('sha1').update(s).digest('hex').slice(0, 16);
+}
+
+function classifyRemote(locationText) {
+	const t = (locationText || '').toLowerCase();
+	if (t.includes('remote')) return 'remote';
+	if (t.includes('hybrid')) return 'hybrid';
+	if (!t || t === '—') return 'unspecified';
+	return 'onsite';
+}
+
+function normalizeKeyLocation(s) {
+	return String(s || '')
+		.trim()
+		.toLowerCase()
+		.replace(/\s+/g, ' ')
+		.replace(/[,;]/g, ',')
+		.replace(/\s*-\s*/g, ' - ');
+}
+
+function countryCodeFromText(t) {
+	if (/\b(canada|ca)\b/.test(t)) return 'CA';
+	if (/\b(united states|usa|us)\b/.test(t)) return 'US';
+	if (/\b(saudi arabia|ksa|sa)\b/.test(t)) return 'KSA';
+	if (/\b(united kingdom|uk|gb|england|scotland|wales)\b/.test(t)) return 'UK';
+	return null;
+}
+
+const CITY_COUNTRY_GUESS = {
+	'toronto': 'CA',
+	'vancouver': 'CA',
+	'montreal': 'CA',
+	'ottawa': 'CA',
+	'calgary': 'CA',
+	'riyadh': 'KSA',
+	'jeddah': 'KSA',
+	'new york': 'US',
+	'nyc': 'US',
+	'san francisco': 'US',
+	'sf': 'US',
+	'seattle': 'US',
+	'austin': 'US',
+	'boston': 'US',
+	'los angeles': 'US',
+	'la': 'US',
+	'chicago': 'US',
+	'dallas': 'US',
+	'houston': 'US',
+	'london': 'UK',
+	'manchester': 'UK',
+};
+
+function toTitleCaseCity(s) {
+	return s
+		.split(' ')
+		.filter(Boolean)
+		.map((w) => (w[0] ? w[0].toUpperCase() + w.slice(1) : w))
+		.join(' ');
+}
+
+function canonicalizeLocationServer(raw) {
+	if (!raw) return '';
+	const k = normalizeKeyLocation(raw);
+	const isRemote = /\bremote\b/.test(k);
+	const ccFromText = countryCodeFromText(k);
+
+	if (isRemote) {
+		if (ccFromText) return `Remote, ${ccFromText}`;
+		return 'Remote, Any';
+	}
+
+	const [first] = k.split(',');
+	const cityKey = (first || '').trim();
+	const cc = ccFromText || CITY_COUNTRY_GUESS[cityKey] || null;
+	const city = toTitleCaseCity(cityKey);
+	if (city && cc) return `${city}, ${cc}`;
+	return city || raw.trim();
+}
+
+function extractLocations(raw) {
+	if (!raw) return [];
+	const k = normalizeKeyLocation(raw);
+	// split on separators that won't break "City, ST"
+	const parts = k
+		.split(/\s*(?:\/|\||•|·|–|—|;|, and | and | or )\s*/g)
+		.map((p) => p.trim())
+		.filter(Boolean);
+	return parts.length ? parts : [k];
+}
+
+function discoverLocationsFromText(rawText) {
+	if (!rawText) return [];
+	const k = normalizeKeyLocation(rawText);
+	const out = new Set();
+	// Remote region hints
+	if (/\bremote\b/.test(k)) {
+		if (/\b(us|usa|united states)\b/.test(k)) out.add('Remote, US');
+		if (/\b(ca|canada)\b/.test(k)) out.add('Remote, CA');
+		if (/\b(uk|united kingdom|gb|england|scotland|wales)\b/.test(k)) out.add('Remote, UK');
+		if (/\b(emea)\b/.test(k)) out.add('Remote, UK'); // heuristic
+		if (/\b(apac)\b/.test(k)) out.add('Remote, Any');
+		if (out.size === 0) out.add('Remote, Any');
+	}
+	// City mentions
+	for (const key of Object.keys(CITY_COUNTRY_GUESS)) {
+		if (k.includes(key)) {
+			const cc = CITY_COUNTRY_GUESS[key];
+			const city = toTitleCaseCity(key);
+			out.add(`${city}, ${cc}`);
+		}
+	}
+	return Array.from(out);
+}
+
+function classifyRole(title) {
+	const t = title.toLowerCase();
+	if (t.includes('frontend') || t.includes('front end')) return 'frontend';
+	if (t.includes('backend') || t.includes('back end')) return 'backend';
+	if (t.includes('full stack') || t.includes('full-stack')) return 'fullstack';
+	if (t.includes('mobile') || t.includes('ios') || t.includes('android')) return 'mobile';
+	if (t.includes('platform')) return 'platform';
+	if (t.includes('devops') || t.includes('sre')) return 'devops';
+	if (t.includes('ai') || t.includes('artificial intelligence')) return 'ai';
+	if (t.includes('ml') || t.includes('machine learning')) return 'ml';
+	if (t.includes('software engineer') || t.includes('software developer') || t.includes('software')) return 'software';
+	return 'unspecified';
+}
+
+function isRelevant(job) {
+	const blob = `${job.title} ${job.description}`.toLowerCase();
+	return ENGINEERING_KEYWORDS.some((k) => blob.includes(k));
+}
+
+function toUnified(job) {
+	const id = job.id || hashId(`${job.source}|${job.url}`);
+	const roleCategory = classifyRole(job.title);
+	const remoteType = classifyRemote(job.location);
+	const rawLocs = [
+		...(Array.isArray(job.locations) && job.locations.length ? job.locations : extractLocations(job.location || '')),
+		...discoverLocationsFromText(job?.description || ''),
+	];
+	const canonicalLocs = Array.from(
+		new Set(
+			rawLocs
+				.map((r) => canonicalizeLocationServer(r))
+				.filter(Boolean),
+		),
+	);
+	const primaryLocation = canonicalLocs[0] || canonicalizeLocationServer(job.location || '');
+	return {
+		id,
+		company: job.company,
+		title: job.title,
+		location: primaryLocation || '',
+		locations: canonicalLocs.length ? canonicalLocs : undefined,
+		url: job.url,
+		description: job.description || '',
+		datePosted: job.datePosted || undefined,
+		createdAt: Date.now(),
+		source: job.source,
+		tags: Array.from(new Set([...(job.tags || []), ...canonicalLocs.map((l) => `loc:${l}`)])),
+		remoteType,
+		roleCategory,
+		status: 'not_applied',
+	};
+}
+
+async function run() {
+	const raw = await fs.readFile(CONFIG_PATH, 'utf8');
+	let config = JSON.parse(raw);
+	// Optionally restrict companies via preferences.json
+	try {
+		const pr = JSON.parse(await fs.readFile(PREFS_PATH, 'utf8'));
+		if (Array.isArray(pr?.companies) && pr.companies.length) {
+			const only = new Set(pr.companies.map(String));
+			config = config.filter((e) => only.has(String(e.company)));
+		}
+	} catch {
+		// no preferences file; crawl all configured companies
+	}
+	const all = [];
+	for (const entry of config) {
+		try {
+			if (entry.type === 'lever') {
+				const jobs = await fetchLeverJobs(entry.company);
+				all.push(...jobs);
+			} else if (entry.type === 'greenhouse') {
+				const jobs = await fetchGreenhouseJobs(entry.company);
+				all.push(...jobs);
+			} else {
+				// Unknown type placeholder; you can add custom scrapers later
+			}
+		} catch (e) {
+			console.error('Failed to crawl', entry, e);
+		}
+	}
+	const relevant = all.filter(isRelevant).map(toUnified);
+	await fs.mkdir(path.dirname(OUT_PATH), { recursive: true });
+	await fs.writeFile(OUT_PATH, JSON.stringify(relevant, null, 2));
+	console.log(`Wrote ${relevant.length} jobs to ${OUT_PATH}`);
+}
+
+run();
+
+

@@ -1,0 +1,96 @@
+:root {
+	--bg: #0b0b0c;
+	--card: #121214;
+	--card-2: #16171a;
+	--text: #e8eaed;
+	--muted: #a3a7ad;
+	--accent: #4f46e5;
+	--accent-2: #10b981;
+	--danger: #ef4444;
+	--border: #222326;
+	--border-2: #2a2b2f;
+}
+
+* { box-sizing: border-box; }
+
+.card {
+	background: var(--card);
+	border: 1px solid var(--border);
+	border-radius: 12px;
+}
+
+.table-toolbar {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 10px 12px;
+	border-bottom: 1px solid var(--border);
+	gap: 12px;
+}
+
+.input {
+	background: var(--card-2);
+	color: var(--text);
+	border: 1px solid var(--border-2);
+	border-radius: 8px;
+	padding: 8px 10px;
+	outline: none;
+}
+.input:focus { border-color: var(--accent); }
+
+.select {
+	background: var(--card-2);
+	color: var(--text);
+	border: 1px solid var(--border-2);
+	border-radius: 8px;
+	padding: 6px 8px;
+}
+
+.btn {
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	padding: 8px 12px;
+	cursor: pointer;
+}
+.btn-accent {
+	background: var(--accent-2);
+	color: #101311;
+	border: none;
+	font-weight: 600;
+}
+.btn-ghost {
+	background: transparent;
+	color: var(--text);
+}
+
+.badge {
+	display: inline-block;
+	padding: 4px 8px;
+	border-radius: 9999px;
+	background: var(--card-2);
+	border: 1px solid var(--border);
+	color: var(--muted);
+	font-size: 12px;
+}
+
+.table {
+	width: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+}
+.table thead th {
+	position: sticky;
+	top: 0;
+	background: var(--card);
+	z-index: 5;
+}
+.table th, .table td {
+	padding: 12px 10px;
+	border-top: 1px solid var(--border);
+	vertical-align: middle;
+}
+.table tbody tr:hover {
+	background: #15161a;
+}
+
+
