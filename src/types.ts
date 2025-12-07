@@ -1,4 +1,11 @@
-export type JobStatus = 'not_applied' | 'applied' | 'in_progress' | 'rejected' | 'offer' | 'not_interested';
+export type JobStatus =
+	| 'not_applied'
+	| 'applied'
+	| 'in_progress'
+	| 'rejected'
+	| 'offer'
+	| 'not_interested'
+	| 'referral';
 
 export type RemoteType = 'remote' | 'hybrid' | 'onsite' | 'unspecified';
 export type RoleCategory =

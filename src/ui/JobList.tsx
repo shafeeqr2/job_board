@@ -18,7 +18,9 @@ function matchesSearch(job: Job, q: string) {
 }
 
 export function JobList() {
-	const { jobs, filters, setNotes, toggleFavorite, setFilters, saveCurrentAsPreferences } = useJobs();
+	const { jobs, filters, setNotes, toggleFavorite, setFilters, saveCurrentAsPreferences, refreshFromServer } =
+		useJobs();
+	const [scanning, setScanning] = useState(false);
 	const [sortKey, setSortKey] = useState<SortKey>('date');
 
 	const roleOptions: { label: string; value: RoleCategory }[] = useMemo(
@@ -53,6 +55,7 @@ export function JobList() {
 			{ label: 'Rejected', value: 'rejected' },
 			{ label: 'Offer', value: 'offer' },
 			{ label: 'Not interested', value: 'not_interested' },
+			{ label: 'Referral', value: 'referral' },
 		],
 		[],
 	);
@@ -161,11 +164,39 @@ export function JobList() {
 					</select>
 					<button
 						onClick={saveCurrentAsPreferences}
-						className="btn"
-						style={{ padding: '6px 8px', fontSize: 12 }}
+						className="btn btn-outline btn-sm"
 						title="Save current filters as preferences"
 					>
+						<span style={{ fontSize: 12 }}>💾</span>
 						Save filters
+					</button>
+					<button
+						onClick={async () => {
+							try {
+								setScanning(true);
+								const payload: any = {};
+								if (filters.locations && filters.locations.length) payload.locations = filters.locations;
+								if (filters.roles && filters.roles.length) payload.roles = filters.roles;
+								const body = JSON.stringify(payload);
+								await fetch('/api/scan', {
+									method: 'POST',
+									headers: { 'content-type': 'application/json' },
+									body,
+								});
+								// give it a small delay to start, then try a refresh
+								setTimeout(() => {
+									refreshFromServer();
+								}, 3000);
+							} finally {
+								setTimeout(() => setScanning(false), 1000);
+							}
+						}}
+						className="btn btn-primary btn-sm"
+						title="Scan career pages in background"
+						disabled={scanning}
+					>
+						{scanning ? <span className="spinner" aria-hidden="true" /> : <span style={{ fontSize: 12 }}>⟳</span>}
+						{scanning ? 'Scanning…' : 'Scan'}
 					</button>
 				</div>
 			</div>

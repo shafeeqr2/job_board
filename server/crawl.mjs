@@ -100,6 +100,10 @@ function toTitleCaseCity(s) {
 		.join(' ');
 }
 
+function sCanRolesSplit(s) {
+	return String(s).split('|');
+}
+
 function canonicalizeLocationServer(raw) {
 	if (!raw) return '';
 	const k = normalizeKeyLocation(raw);
@@ -220,6 +224,25 @@ async function run() {
 	} catch {
 		// no preferences file; crawl all configured companies
 	}
+	// Optional location filter from SCAN_LOCATIONS env (pipe-delimited)
+	const scanLocationsEnv = process.env.SCAN_LOCATIONS || '';
+	const allowedLocations =
+		scanLocationsEnv && scanLocationsEnv.trim()
+			? new Set(
+					scanLocationsEnv
+						.split('|')
+						.map((s) => s.trim())
+						.filter(Boolean),
+			  )
+			: null;
+	// Optional role filter from SCAN_ROLES env (pipe-delimited), matching roleCategory values
+	const scanRolesEnv = process.env.SCAN_ROLES || '';
+	const allowedRoles =
+		scanRolesEnv && scanRolesEnv.trim()
+			? new Set(
+					sCanRolesSplit(scanRolesEnv).map((s) => s.trim()).filter(Boolean),
+			  )
+			: null;
 	const all = [];
 	for (const entry of config) {
 		try {
@@ -236,7 +259,21 @@ async function run() {
 			console.error('Failed to crawl', entry, e);
 		}
 	}
-	const relevant = all.filter(isRelevant).map(toUnified);
+	let relevant = all.filter(isRelevant).map(toUnified);
+	// Apply location filtering if requested
+	if (allowedLocations && allowedLocations.size) {
+		relevant = relevant.filter((j) => {
+			const locs = j.locations && j.locations.length ? j.locations : [j.location].filter(Boolean);
+			for (const l of locs) {
+				if (allowedLocations.has(l)) return true;
+			}
+			return false;
+		});
+	}
+	// Apply role filtering if requested
+	if (allowedRoles && allowedRoles.size) {
+		relevant = relevant.filter((j) => allowedRoles.has(j.roleCategory));
+	}
 	await fs.mkdir(path.dirname(OUT_PATH), { recursive: true });
 	await fs.writeFile(OUT_PATH, JSON.stringify(relevant, null, 2));
 	console.log(`Wrote ${relevant.length} jobs to ${OUT_PATH}`);

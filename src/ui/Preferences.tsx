@@ -30,6 +30,7 @@ const statusOptions: { label: string; value: JobStatus }[] = [
 	{ label: 'Rejected', value: 'rejected' },
 	{ label: 'Offer', value: 'offer' },
 	{ label: 'Not interested', value: 'not_interested' },
+	{ label: 'Referral', value: 'referral' },
 ];
 
 export function Preferences() {

@@ -8,6 +8,7 @@ const options: { label: string; value: JobStatus }[] = [
 	{ label: 'Rejected', value: 'rejected' },
 	{ label: 'Offer', value: 'offer' },
 	{ label: 'Not interested', value: 'not_interested' },
+	{ label: 'Referral', value: 'referral' },
 ];
 
 export function StatusDropdown({ id, value }: { id: string; value: JobStatus }) {

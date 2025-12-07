@@ -51,6 +51,10 @@
 	border-radius: 8px;
 	padding: 8px 12px;
 	cursor: pointer;
+	transition: background 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
 }
 .btn-accent {
 	background: var(--accent-2);
@@ -62,6 +66,19 @@
 	background: transparent;
 	color: var(--text);
 }
+.btn-primary {
+	background: var(--accent);
+	color: #ffffff;
+	border: none;
+}
+.btn-outline {
+	background: transparent;
+	color: var(--text);
+	border-color: var(--border-2);
+}
+.btn:hover { opacity: 0.95; }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-sm { padding: 6px 8px; font-size: 12px; border-radius: 6px; }
 
 .badge {
 	display: inline-block;
@@ -91,6 +108,21 @@
 }
 .table tbody tr:hover {
 	background: #15161a;
+}
+
+/* Small inline spinner */
+.spinner {
+	width: 12px;
+	height: 12px;
+	border: 2px solid var(--muted);
+	border-top-color: var(--text);
+	border-radius: 50%;
+	display: inline-block;
+	animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+	from { transform: rotate(0deg); }
+	to { transform: rotate(360deg); }
 }
 
 
