@@ -33,17 +33,51 @@ app.post('/api/scan', (req, res) => {
 	try {
 		const locations = Array.isArray(req.body?.locations) ? req.body.locations : undefined;
 		const roles = Array.isArray(req.body?.roles) ? req.body.roles : undefined;
+		console.log('Starting scan...', {
+			locations: locations && locations.length ? locations : '(any)',
+			roles: roles && roles.length ? roles : '(any)',
+		});
 		const script = path.join(__dirname, 'crawl.mjs');
+		// Stream logs to file and console so users can see progress
+		const logPath = path.join(__dirname, 'data', 'scan.log');
+		try {
+			fs.mkdirSync(path.dirname(logPath), { recursive: true });
+			fs.appendFileSync(logPath, `\n\n=== Scan started at ${new Date().toISOString()} ===\n`);
+			fs.appendFileSync(
+				logPath,
+				`Filters → locations: ${locations && locations.length ? locations.join(', ') : '(any)'}; roles: ${
+					roles && roles.length ? roles.join(', ') : '(any)'
+				}\n`,
+			);
+		} catch {}
 		const child = spawn(process.execPath, [script], {
 			cwd: path.join(__dirname),
 			detached: true,
-			stdio: 'ignore',
+			stdio: ['ignore', 'pipe', 'pipe'],
 			env: {
 				...process.env,
 				SCAN_LOCATIONS: locations && locations.length ? locations.join('|') : '',
 				SCAN_ROLES: roles && roles.length ? roles.join('|') : '',
 			},
 		});
+		// Pipe child output to file and server console
+		try {
+			const stream = fs.createWriteStream(logPath, { flags: 'a' });
+			child.stdout.on('data', (chunk) => {
+				stream.write(chunk);
+				process.stdout.write(chunk);
+			});
+			child.stderr.on('data', (chunk) => {
+				stream.write(chunk);
+				process.stderr.write(chunk);
+			});
+			child.on('close', (code) => {
+				const msg = `=== Scan finished at ${new Date().toISOString()} with code ${code} ===\n`;
+				stream.write(msg);
+				stream.end();
+				console.log(msg.trim());
+			});
+		} catch {}
 		child.unref();
 		return res.status(202).json({ started: true, pid: child.pid });
 	} catch (e) {

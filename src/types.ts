@@ -44,12 +44,25 @@ export interface JobsApiResponse {
 	jobs: Job[];
 }
 
+export interface ProfileKeyword {
+	term: string; // normalized lower-case token
+	weight: number; // 1..10, higher = more desirable
+}
+
+export interface UserProfile {
+	raw: string;
+	keywords: ProfileKeyword[]; // weighted keyword list
+}
+
 export interface Preferences {
 	id: 'user';
 	roles: RoleCategory[];
 	remote: RemoteType[];
 	locations: string[];
 	keywords: string[];
+	profile?: UserProfile;
+	/** Minimum match percentage (0-100) to filter jobs; optional for backward compatibility */
+	minMatch?: number;
 }
 
 

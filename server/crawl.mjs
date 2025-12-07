@@ -211,9 +211,22 @@ function toUnified(job) {
 	};
 }
 
+function parseJsonc(text) {
+	// Strip // line comments and /* */ block comments
+	const withoutLine = text.replace(/^\s*\/\/.*$/gm, '');
+	const withoutBlock = withoutLine.replace(/\/\*[\s\S]*?\*\//g, '');
+	return JSON.parse(withoutBlock);
+}
+
 async function run() {
 	const raw = await fs.readFile(CONFIG_PATH, 'utf8');
-	let config = JSON.parse(raw);
+	let config = [];
+	try {
+		config = parseJsonc(raw);
+	} catch (e) {
+		console.error('Failed to parse companies.json, ensure valid JSON (no trailing commas). Error:', e?.message || e);
+		config = [];
+	}
 	// Optionally restrict companies via preferences.json
 	try {
 		const pr = JSON.parse(await fs.readFile(PREFS_PATH, 'utf8'));
@@ -244,19 +257,35 @@ async function run() {
 			  )
 			: null;
 	const all = [];
+	const failures = [];
 	for (const entry of config) {
 		try {
+			console.log(`Scanning ${entry.type}:${entry.company} ...`);
 			if (entry.type === 'lever') {
 				const jobs = await fetchLeverJobs(entry.company);
+				console.log(` → ${entry.company}: fetched ${jobs.length} jobs from Lever`);
 				all.push(...jobs);
 			} else if (entry.type === 'greenhouse') {
 				const jobs = await fetchGreenhouseJobs(entry.company);
+				console.log(` → ${entry.company}: fetched ${jobs.length} jobs from Greenhouse`);
 				all.push(...jobs);
 			} else {
+				console.log(` → ${entry.company}: skipped (unsupported type: ${entry.type})`);
+				failures.push({
+					company: entry.company,
+					type: entry.type,
+					reason: 'unsupported_adapter',
+				});
 				// Unknown type placeholder; you can add custom scrapers later
 			}
 		} catch (e) {
 			console.error('Failed to crawl', entry, e);
+			failures.push({
+				company: entry.company,
+				type: entry.type,
+				reason: 'fetch_error',
+				error: String(e?.message || e),
+			});
 		}
 	}
 	let relevant = all.filter(isRelevant).map(toUnified);
@@ -276,7 +305,23 @@ async function run() {
 	}
 	await fs.mkdir(path.dirname(OUT_PATH), { recursive: true });
 	await fs.writeFile(OUT_PATH, JSON.stringify(relevant, null, 2));
-	console.log(`Wrote ${relevant.length} jobs to ${OUT_PATH}`);
+	// Write failures report for this scan
+	const FAIL_OUT = path.join(__dirname, 'data', 'scan_failures.json');
+	const report = {
+		timestamp: new Date().toISOString(),
+		filters: {
+			locations: allowedLocations ? Array.from(allowedLocations) : '(any)',
+			roles: allowedRoles ? Array.from(allowedRoles) : '(any)',
+		},
+		totalCompanies: config.length,
+		totalJobsFetched: all.length,
+		totalJobsAfterFilters: relevant.length,
+		failures,
+	};
+	await fs.writeFile(FAIL_OUT, JSON.stringify(report, null, 2));
+	console.log(
+		`Wrote ${relevant.length} jobs to ${OUT_PATH}. Scan failures summary (${failures.length}) → ${FAIL_OUT}`,
+	);
 }
 
 run();

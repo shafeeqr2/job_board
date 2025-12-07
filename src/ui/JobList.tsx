@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useJobs } from '../state/JobsContext';
 import { StatusDropdown } from './StatusDropdown';
-import type { Job, JobStatus, RemoteType, RoleCategory } from '../types';
+import type { Job, JobStatus, RemoteType, RoleCategory, ProfileKeyword } from '../types';
 import { canonicalizeLocation, MAJOR_TECH_LOCATIONS } from '../utils/location';
 import { HeaderFilter } from './HeaderFilter';
+import { ProfileMenu } from './ProfileMenu';
 
-type SortKey = 'date' | 'title' | 'company';
+type SortKey = 'date' | 'title' | 'company' | 'match';
 
 function matchesSearch(job: Job, q: string) {
 	if (!q) return true;
@@ -18,10 +19,20 @@ function matchesSearch(job: Job, q: string) {
 }
 
 export function JobList() {
-	const { jobs, filters, setNotes, toggleFavorite, setFilters, saveCurrentAsPreferences, refreshFromServer } =
+	const {
+		jobs,
+		filters,
+		setNotes,
+		toggleFavorite,
+		setFilters,
+		saveCurrentAsPreferences,
+		refreshFromServer,
+		clearJobs,
+	} =
 		useJobs();
 	const [scanning, setScanning] = useState(false);
 	const [sortKey, setSortKey] = useState<SortKey>('date');
+	const { profileTerms } = useJobs();
 
 	const roleOptions: { label: string; value: RoleCategory }[] = useMemo(
 		() => [
@@ -103,16 +114,72 @@ export function JobList() {
 					}
 					if (!ok) return false;
 				}
+				// Match threshold (applies only when profile is present)
+				if (profileTerms.length && filters.minMatch > 0) {
+					const score = computeMatchScore(j, profileTerms) * 100;
+					if (score < filters.minMatch) return false;
+				}
 				return true;
 			})
 			.sort((a, b) => {
+				if (sortKey === 'match') {
+					const am = computeMatchScore(a, profileTerms);
+					const bm = computeMatchScore(b, profileTerms);
+					return bm - am;
+				}
 				if (sortKey === 'company') return a.company.localeCompare(b.company);
 				if (sortKey === 'title') return a.title.localeCompare(b.title);
 				const ad = a.datePosted ? Date.parse(a.datePosted) : 0;
 				const bd = b.datePosted ? Date.parse(b.datePosted) : 0;
 				return bd - ad;
 			});
-	}, [jobs, filters, sortKey]);
+	}, [jobs, filters, sortKey, profileTerms]);
+
+	function normalizeToken(t: unknown): string {
+		const x = (t ?? '').toString().toLowerCase();
+		if (x === 'c#') return 'csharp';
+		if (x.includes('node.js')) return 'node';
+		if (x.includes('react.js')) return 'react';
+		return x.replace(/[^a-z0-9+#.]/g, ' ');
+	}
+
+	function tokenize(text: unknown): string[] {
+		return normalizeToken(text)
+			.split(/\s+/)
+			.filter(Boolean);
+	}
+
+	function computeMatchScore(job: Job, keywords: ProfileKeyword[]): number {
+		if (!keywords || !keywords.length) return 0;
+		// Build token bag from job fields
+		const bag = new Set<string>();
+		bag.add((job.roleCategory || '').toString().toLowerCase());
+		for (const t of tokenize(job.title || '')) bag.add(t);
+		for (const t of tokenize(job.description || '')) bag.add(t);
+		for (const t of (job.tags || [])) for (const v of tokenize(t)) bag.add(v);
+		// Sum matched weights and count matched terms
+		let sum = 0;
+		let matchedCount = 0;
+		for (const k of keywords) {
+			const term = (k as any)?.term ?? (k as unknown as string);
+			const weight = Number((k as any)?.weight ?? 5);
+			if (term && bag.has(String(term))) {
+				const w = Number.isFinite(weight) ? Math.max(1, Math.min(10, weight)) : 5;
+				sum += w;
+				matchedCount += 1;
+			}
+		}
+		// denom = max(5, number of profile terms that appear in the job)
+		const denom = Math.max(5, matchedCount);
+		return denom > 0 ? Math.min(1, sum / (10 * denom)) : 0;
+	}
+
+	function matchColor(score: number): string {
+		// thresholds: >=0.7 strong (accent-2), >=0.4 medium (accent), else muted
+		if (score >= 0.7) return 'var(--accent-2)';
+		if (score >= 0.4) return 'var(--accent)';
+		return 'var(--muted)';
+	}
 
 	return (
 		<div className="card" style={{ overflow: 'visible' }}>
@@ -150,18 +217,29 @@ export function JobList() {
 					<select
 						value={sortKey}
 						onChange={(e) => setSortKey(e.target.value as SortKey)}
-						style={{
-							background: 'transparent',
-							color: 'var(--text)',
-							border: '1px solid var(--border)',
-							borderRadius: 6,
-							padding: '6px 8px',
-						}}
+						className="select"
 					>
 						<option value="date">Date</option>
 						<option value="title">Title</option>
 						<option value="company">Company</option>
+						<option value="match">Match</option>
 					</select>
+					{profileTerms.length ? (
+						<div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 8 }}>
+							<span style={{ fontSize: 12, color: 'var(--muted)' }}>Min match</span>
+							<input
+								type="range"
+								min={0}
+								max={100}
+								step={10}
+								value={filters.minMatch}
+								onChange={(e) => setFilters({ minMatch: parseInt(e.target.value, 10) })}
+								style={{ width: 140 }}
+							/>
+							<span style={{ fontSize: 12, color: 'var(--text)' }}>{filters.minMatch}%</span>
+						</div>
+					) : null}
+					<ProfileMenu />
 					<button
 						onClick={saveCurrentAsPreferences}
 						className="btn btn-outline btn-sm"
@@ -169,6 +247,17 @@ export function JobList() {
 					>
 						<span style={{ fontSize: 12 }}>💾</span>
 						Save filters
+					</button>
+					<button
+						onClick={async () => {
+							if (confirm('Clear all jobs from this device? This will delete your local job list.')) {
+								await clearJobs();
+							}
+						}}
+						className="btn btn-outline btn-sm"
+						title="Clear all local jobs"
+					>
+						🗑️ Clear jobs
 					</button>
 					<button
 						onClick={async () => {
@@ -188,7 +277,8 @@ export function JobList() {
 									refreshFromServer();
 								}, 3000);
 							} finally {
-								setTimeout(() => setScanning(false), 1000);
+								// keep the banner visible a bit longer; user can continue browsing
+								setTimeout(() => setScanning(false), 20000);
 							}
 						}}
 						className="btn btn-primary btn-sm"
@@ -200,10 +290,22 @@ export function JobList() {
 					</button>
 				</div>
 			</div>
+			{scanning ? (
+				<div
+					style={{
+						padding: '8px 12px',
+						borderBottom: '1px solid var(--border)',
+						background: 'var(--card)',
+						color: 'var(--muted)',
+						fontSize: 12,
+					}}
+				>
+					Scanning companies in the background… results will appear shortly.
+				</div>
+			) : null}
 			<table className="table">
 				<thead>
 					<tr style={{ textAlign: 'left', fontSize: 12, color: 'var(--muted)' }}>
-						<th></th>
 						<th>Title</th>
 						<th>
 							<span>Company</span>
@@ -245,6 +347,7 @@ export function JobList() {
 								minWidth={220}
 							/>
 						</th>
+						<th>Match</th>
 						<th>Posted</th>
 						<th>
 							<span>Status</span>
@@ -263,22 +366,7 @@ export function JobList() {
 				<tbody>
 					{filtered.map((j) => (
 						<tr key={j.id}>
-							<td>
-								<button
-									onClick={() => toggleFavorite(j.id)}
-									title={j.isFavorite ? 'Unstar' : 'Star'}
-									style={{
-										background: 'transparent',
-										border: 'none',
-										cursor: 'pointer',
-										color: j.isFavorite ? 'gold' : 'var(--muted)',
-										fontSize: 16,
-									}}
-								>
-									★
-								</button>
-							</td>
-							<td>
+							<td style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>
 								<div style={{ display: 'flex', flexDirection: 'column' }}>
 									<a
 										href={j.url}
@@ -291,8 +379,8 @@ export function JobList() {
 									<div style={{ fontSize: 12, color: 'var(--muted)' }}>{j.source}</div>
 								</div>
 							</td>
-							<td>{j.company}</td>
-							<td>
+							<td style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>{j.company}</td>
+							<td style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>
 								{(j.locations && j.locations.length
 									? j.locations
 									: [canonicalizeLocation(j.location || '')]
@@ -302,6 +390,20 @@ export function JobList() {
 							</td>
 							<td style={{ textTransform: 'capitalize' }}>{j.remoteType}</td>
 							<td style={{ textTransform: 'capitalize' }}>{j.roleCategory}</td>
+							<td>
+								{profileTerms.length ? (
+									<span
+										style={{
+											color: matchColor(computeMatchScore(j, profileTerms)),
+											fontWeight: 600,
+										}}
+									>
+										{Math.round(computeMatchScore(j, profileTerms) * 100)}%
+									</span>
+								) : (
+									'—'
+								)}
+							</td>
 							<td>{j.datePosted ? new Date(j.datePosted).toLocaleDateString() : '—'}</td>
 							<td>
 								<StatusDropdown id={j.id} value={j.status} />

@@ -1,0 +1,613 @@
+{
+  "timestamp": "2025-12-07T20:58:42.603Z",
+  "filters": {
+    "locations": [
+      "Austin, US",
+      "Calgary, CA",
+      "Chicago, US",
+      "Dallas, US",
+      "Kitchener, CA",
+      "Remote, CA",
+      "Remote, US",
+      "Riyadh, KSA",
+      "San Jose, US",
+      "Seattle, US",
+      "Toronto, CA",
+      "Vancouver, CA",
+      "Waterloo, CA"
+    ],
+    "roles": [
+      "software",
+      "ai",
+      "fullstack",
+      "backend",
+      "frontend",
+      "ml"
+    ]
+  },
+  "totalCompanies": 163,
+  "totalJobsFetched": 11445,
+  "totalJobsAfterFilters": 885,
+  "failures": [
+    {
+      "company": "google",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "apple",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "meta",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "amazon",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "microsoft",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "netflix",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "tesla",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "nvidia",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "openai",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "snowflake",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "adobe",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "salesforce",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "servicenow",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "workday",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "sap",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "ibm",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "oracle",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "cisco",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "intel",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "amd",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "broadcom",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "qualcomm",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "akamai",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "digitalocean",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "newrelic",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "confluent",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "netapp",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "f5",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "github",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "docker",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "splunk",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "epam",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "crowdstrike",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "paloaltonetworks",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "fortinet",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "checkpoint",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "gendigital",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "notion",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "linear",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "canva",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "miro",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "slack",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "box",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "mondaydotcom",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "servicetitan",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "veeva",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "docusign",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "ansys",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "autodesk",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "costar",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "ringcentral",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "paycom",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "paylocity",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "procore",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "glean",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "uber",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "doordash",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "shopify",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "redditinc",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "snap",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "zillow",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "chewy",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "expedia",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "booking",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "yelp",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "etsy",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "unity",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "blizzard",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "valvesoftware",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "playstation",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "ea",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "ubisoft",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "netease",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "wealthsimple",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "telus",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "loblaw",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "rogers",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "bell",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "thomsonreuters",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "nuvei",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "constellationsoftware",
+      "type": "custom",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "kinaxis",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "opentext",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "coveo",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "descartes",
+      "type": "workday",
+      "reason": "unsupported_adapter"
+    },
+    {
+      "company": "clio",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "league",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "ada",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "benchsci",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "automattic",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "cloudinary",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "mistral",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "huggingface",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "replit",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "harvey",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "writer",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "waabi",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "dbtlabs",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "immuta",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "blueorigin",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "rivian",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "aurora",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "cruise",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "zoox",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "luminartechnologies",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    },
+    {
+      "company": "readyrobotics",
+      "type": "greenhouse",
+      "reason": "fetch_error",
+      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
+    }
+  ]
+}

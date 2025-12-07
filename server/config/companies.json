@@ -1,5 +1,4 @@
 [
-  // Big tech, cloud & AI (mix of ATS; unsupported types marked custom/workday)
   { "type": "custom", "company": "google" },
   { "type": "custom", "company": "apple" },
   { "type": "custom", "company": "meta" },
@@ -20,8 +19,6 @@
   { "type": "workday", "company": "workday" },
   { "type": "custom", "company": "sap" },
   { "type": "workday", "company": "ibm" },
-
-  // Infra, devtools, security & ops
   { "type": "custom", "company": "oracle" },
   { "type": "custom", "company": "cisco" },
   { "type": "custom", "company": "intel" },
@@ -56,8 +53,6 @@
   { "type": "custom", "company": "fortinet" },
   { "type": "custom", "company": "checkpoint" },
   { "type": "custom", "company": "gendigital" },
-
-  // Product‑led SaaS & tools
   { "type": "greenhouse", "company": "notion" },
   { "type": "greenhouse", "company": "figma" },
   { "type": "greenhouse", "company": "linear" },
@@ -86,8 +81,6 @@
   { "type": "greenhouse", "company": "samsara" },
   { "type": "greenhouse", "company": "calendly" },
   { "type": "greenhouse", "company": "glean" },
-
-  // Consumer, marketplaces, mobility
   { "type": "workday", "company": "uber" },
   { "type": "greenhouse", "company": "lyft" },
   { "type": "greenhouse", "company": "doordash" },
@@ -108,8 +101,6 @@
   { "type": "greenhouse", "company": "etsy" },
   { "type": "greenhouse", "company": "wayfair" },
   { "type": "greenhouse", "company": "carvana" },
-
-  // Gaming, AR/VR & media tech
   { "type": "greenhouse", "company": "roblox" },
   { "type": "greenhouse", "company": "unity" },
   { "type": "greenhouse", "company": "epicgames" },
@@ -124,8 +115,6 @@
   { "type": "greenhouse", "company": "netease" },
   { "type": "greenhouse", "company": "twitch" },
   { "type": "greenhouse", "company": "discord" },
-
-  // Canada‑heavy & Toronto‑relevant software
   { "type": "greenhouse", "company": "wealthsimple" },
   { "type": "greenhouse", "company": "hootsuite" },
   { "type": "workday", "company": "telus" },
@@ -146,8 +135,6 @@
   { "type": "greenhouse", "company": "ada" },
   { "type": "greenhouse", "company": "benchsci" },
   { "type": "greenhouse", "company": "integrateai" },
-
-  // Global remote‑friendly & AI / tooling
   { "type": "greenhouse", "company": "automattic" },
   { "type": "greenhouse", "company": "canonical" },
   { "type": "greenhouse", "company": "cloudinary" },
@@ -164,8 +151,6 @@
   { "type": "greenhouse", "company": "dbtlabs" },
   { "type": "greenhouse", "company": "immuta" },
   { "type": "greenhouse", "company": "sisense" },
-
-  // Hardware‑plus‑software, autonomy & misc.
   { "type": "greenhouse", "company": "spacex" },
   { "type": "greenhouse", "company": "blueorigin" },
   { "type": "greenhouse", "company": "rivian" },
