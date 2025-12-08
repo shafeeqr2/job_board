@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+	import React, { useMemo, useRef, useState, useEffect } from 'react';
 import { useJobs } from '../state/JobsContext';
 import { StatusDropdown } from './StatusDropdown';
 import type { Job, JobStatus, RemoteType, RoleCategory, ProfileKeyword } from '../types';
@@ -23,18 +23,138 @@ export function JobList() {
 		jobs,
 		filters,
 		setNotes,
-		toggleFavorite,
 		setFilters,
 		saveCurrentAsPreferences,
 		refreshFromServer,
 		clearJobs,
-		removeJob,
 	} =
 		useJobs();
 	const [scanning, setScanning] = useState(false);
 	const scanRefreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const [sortKey, setSortKey] = useState<SortKey>('date');
 	const { profileTerms } = useJobs();
+	// Global condensed mode for notes
+	const [condensed, setCondensed] = useState<boolean>(() => {
+		try {
+			return localStorage.getItem('condensedNotes') === '1';
+		} catch {
+			return false;
+		}
+	});
+	useEffect(() => {
+		try {
+			localStorage.setItem('condensedNotes', condensed ? '1' : '0');
+		} catch {}
+	}, [condensed]);
+	// Track which rows have notes expanded when condensed
+	const [expandedNotes, setExpandedNotes] = useState<Set<string>>(new Set());
+	const toggleRowNotes = (id: string) => {
+		setExpandedNotes((prev) => {
+			const next = new Set(prev);
+			if (next.has(id)) {
+				next.delete(id);
+			} else {
+				next.add(id);
+			}
+			return new Set(next);
+		});
+	};
+	// Column widths (px). If undefined, fall back to default percentages.
+	type ColKey =
+		| 'title'
+		| 'company'
+		| 'location'
+		| 'remote'
+		| 'role'
+		| 'match'
+		| 'posted'
+		| 'status'
+		| 'notes'
+		| 'actions';
+	const [colWidths, setColWidths] = useState<Partial<Record<ColKey, number>>>(() => {
+		try {
+			const raw = localStorage.getItem('colWidths');
+			return raw ? (JSON.parse(raw) as Partial<Record<ColKey, number>>) : {};
+		} catch {
+			return {};
+		}
+	});
+	// Per-column minimum widths (px) to allow shrinking left comfortably
+	const MIN_COL_WIDTH: Record<ColKey, number> = {
+		title: 120,
+		company: 60,
+		location: 80,
+		remote: 50,
+		role: 60,
+		match: 40,
+		posted: 60,
+		status: 80,
+		notes: 80,
+		actions: 60,
+	};
+	useEffect(() => {
+		try {
+			localStorage.setItem('colWidths', JSON.stringify(colWidths));
+		} catch {}
+	}, [colWidths]);
+	const thRefs = useRef<Record<ColKey, HTMLTableCellElement | null>>({
+		title: null,
+		company: null,
+		location: null,
+		remote: null,
+		role: null,
+		match: null,
+		posted: null,
+		status: null,
+		notes: null,
+		actions: null,
+	});
+	const colRefs = useRef<Record<ColKey, HTMLTableColElement | null>>({
+		title: null,
+		company: null,
+		location: null,
+		remote: null,
+		role: null,
+		match: null,
+		posted: null,
+		status: null,
+		notes: null,
+		actions: null,
+	});
+	const resizingRef = useRef<{ key: ColKey; startX: number; startW: number } | null>(null);
+	function startResize(key: ColKey, e: React.MouseEvent) {
+		const th = thRefs.current[key];
+		const w = th ? th.getBoundingClientRect().width : (colWidths[key] ?? 120);
+		resizingRef.current = { key, startX: e.clientX, startW: w };
+		let raf: number | null = null;
+		let lastNext = w;
+		const onMove = (ev: MouseEvent) => {
+			if (!resizingRef.current) return;
+			const { key: k, startX, startW } = resizingRef.current;
+			const dx = ev.clientX - startX;
+			const next = Math.max(MIN_COL_WIDTH[k], Math.min(700, startW + dx));
+			lastNext = next;
+			// Avoid React re-render on every move; update the <col> width directly via rAF
+			if (raf != null) cancelAnimationFrame(raf);
+			raf = requestAnimationFrame(() => {
+				const colEl = colRefs.current[k];
+				if (colEl) {
+					colEl.style.width = `${lastNext}px`;
+				}
+			});
+		};
+		const onUp = () => {
+			resizingRef.current = null;
+			// Commit the final width once to state for persistence
+			setColWidths((cw) => ({ ...cw, [key]: lastNext }));
+			window.removeEventListener('mousemove', onMove);
+			window.removeEventListener('mouseup', onUp);
+		};
+		window.addEventListener('mousemove', onMove);
+		window.addEventListener('mouseup', onUp);
+		e.preventDefault();
+		e.stopPropagation();
+	}
 
 	const roleOptions: { label: string; value: RoleCategory }[] = useMemo(
 		() => [
@@ -185,17 +305,8 @@ export function JobList() {
 
 	return (
 		<div className="card" style={{ overflow: 'visible' }}>
-			<div
-				style={{
-					display: 'flex',
-					justifyContent: 'space-between',
-					alignItems: 'center',
-					padding: '8px 12px',
-					borderBottom: '1px solid var(--border)',
-					gap: 12,
-				}}
-			>
-				<div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1 }}>
+			<div className="table-toolbar toolbar-wrap">
+				<div className="toolbar-left">
 					<div style={{ fontSize: 12, color: 'var(--muted)' }}>
 						{filtered.length} result{filtered.length === 1 ? '' : 's'}
 					</div>
@@ -206,7 +317,7 @@ export function JobList() {
 						className="input toolbar-search"
 					/>
 				</div>
-				<div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+				<div className="toolbar-right">
 					<span className="toolbar-icon" title="Sort by">⇅</span>
 					<select
 						value={sortKey}
@@ -234,6 +345,14 @@ export function JobList() {
 						</div>
 					) : null}
 					<ProfileMenu />
+					<button
+						type="button"
+						onClick={() => setCondensed((v) => !v)}
+						className={`btn btn-outline btn-sm btn-icon ${condensed ? 'isolate is-active' : ''}`}
+						title={condensed ? 'Show notes rows' : 'Hide notes rows (condensed)'}
+					>
+						🗒️
+					</button>
 					<button
 						onClick={saveCurrentAsPreferences}
 						className="btn btn-outline btn-sm btn-icon"
@@ -319,21 +438,59 @@ export function JobList() {
 			) : null}
 			<table className="table">
 				<colgroup>
-					<col className="col-title" style={{ width: '24%' }} />
-					<col className="col-company" style={{ width: '14%' }} />
-					<col className="col-location" style={{ width: '18%' }} />
-					<col className="col-remote" style={{ width: '6%' }} />
-					<col className="col-role" style={{ width: '6%' }} />
-					<col className="col-match" style={{ width: '6%' }} />
-					<col className="col-posted" style={{ width: '6%' }} />
-					<col className="col-status" style={{ width: '6%' }} />
-					<col className="col-notes" style={{ width: '8%' }} />
-					<col className="col-actions" style={{ width: '6%' }} />
+					<col
+						className="col-title"
+						ref={(el) => (colRefs.current.title = el)}
+						style={{ width: colWidths.title ? `${colWidths.title}px` : '24%' }}
+					/>
+					<col
+						className="col-company"
+						ref={(el) => (colRefs.current.company = el)}
+						style={{ width: colWidths.company ? `${colWidths.company}px` : '12%' }}
+					/>
+					<col
+						className="col-location"
+						ref={(el) => (colRefs.current.location = el)}
+						style={{ width: colWidths.location ? `${colWidths.location}px` : '16%' }}
+					/>
+					<col
+						className="col-remote"
+						ref={(el) => (colRefs.current.remote = el)}
+						style={{ width: colWidths.remote ? `${colWidths.remote}px` : '6%' }}
+					/>
+					<col
+						className="col-role"
+						ref={(el) => (colRefs.current.role = el)}
+						style={{ width: colWidths.role ? `${colWidths.role}px` : '6%' }}
+					/>
+					<col
+						className="col-match"
+						ref={(el) => (colRefs.current.match = el)}
+						style={{ width: colWidths.match ? `${colWidths.match}px` : '7%' }}
+					/>
+					<col
+						className="col-posted"
+						ref={(el) => (colRefs.current.posted = el)}
+						style={{ width: colWidths.posted ? `${colWidths.posted}px` : '7%' }}
+					/>
+					<col
+						className="col-status"
+						ref={(el) => (colRefs.current.status = el)}
+						style={{ width: colWidths.status ? `${colWidths.status}px` : '8%' }}
+					/>
+					<col
+						className="col-actions"
+						ref={(el) => (colRefs.current.actions = el)}
+						style={{ width: colWidths.actions ? `${colWidths.actions}px` : '7%' }}
+					/>
 				</colgroup>
 				<thead>
 					<tr style={{ textAlign: 'left', fontSize: 12, color: 'var(--muted)' }}>
-						<th className="col-title">Title</th>
-						<th className="col-company">
+						<th className="col-title" ref={(el) => (thRefs.current.title = el)}>
+							<span>Title</span>
+							<span className="col-resizer" onMouseDown={(e) => startResize('title', e)} />
+						</th>
+						<th className="col-company" ref={(el) => (thRefs.current.company = el)}>
 							<span>Company</span>
 							<HeaderFilter
 								label="Company"
@@ -342,8 +499,9 @@ export function JobList() {
 								onChange={(vals) => setFilters({ companies: vals })}
 								minWidth={220}
 							/>
+							<span className="col-resizer" onMouseDown={(e) => startResize('company', e)} />
 						</th>
-						<th className="col-location">
+						<th className="col-location" ref={(el) => (thRefs.current.location = el)}>
 							<span>Location</span>
 							<HeaderFilter
 								label="Location"
@@ -352,8 +510,9 @@ export function JobList() {
 								onChange={(vals) => setFilters({ locations: vals })}
 								minWidth={260}
 							/>
+							<span className="col-resizer" onMouseDown={(e) => startResize('location', e)} />
 						</th>
-						<th className="col-remote">
+						<th className="col-remote" ref={(el) => (thRefs.current.remote = el)}>
 							<span>Type</span>
 							<HeaderFilter
 								label="Type"
@@ -362,8 +521,9 @@ export function JobList() {
 								onChange={(vals) => setFilters({ remotes: vals as RemoteType[] })}
 								minWidth={180}
 							/>
+							<span className="col-resizer" onMouseDown={(e) => startResize('remote', e)} />
 						</th>
-						<th className="col-role">
+						<th className="col-role" ref={(el) => (thRefs.current.role = el)}>
 							<span>Role</span>
 							<HeaderFilter
 								label="Role"
@@ -372,10 +532,17 @@ export function JobList() {
 								onChange={(vals) => setFilters({ roles: vals as RoleCategory[] })}
 								minWidth={220}
 							/>
+							<span className="col-resizer" onMouseDown={(e) => startResize('role', e)} />
 						</th>
-						<th className="col-match">Match</th>
-						<th className="col-posted">Posted</th>
-						<th className="col-status">
+						<th className="col-match" ref={(el) => (thRefs.current.match = el)}>
+							<span>Match</span>
+							<span className="col-resizer" onMouseDown={(e) => startResize('match', e)} />
+						</th>
+						<th className="col-posted" ref={(el) => (thRefs.current.posted = el)}>
+							<span>Posted</span>
+							<span className="col-resizer" onMouseDown={(e) => startResize('posted', e)} />
+						</th>
+						<th className="col-status" ref={(el) => (thRefs.current.status = el)}>
 							<span>Status</span>
 							<HeaderFilter
 								label="Status"
@@ -384,14 +551,18 @@ export function JobList() {
 								onChange={(vals) => setFilters({ statuses: vals as JobStatus[] })}
 								minWidth={200}
 							/>
+							<span className="col-resizer" onMouseDown={(e) => startResize('status', e)} />
 						</th>
-						<th className="col-notes">Notes</th>
-						<th className="col-actions"></th>
+						<th className="col-actions" ref={(el) => (thRefs.current.actions = el)}>
+							<span></span>
+							<span className="col-resizer" onMouseDown={(e) => startResize('actions', e)} />
+						</th>
 					</tr>
 				</thead>
 				<tbody>
 					{filtered.map((j) => (
-						<tr key={j.id}>
+						<>
+						<tr>
 							<td className="col-title" style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>
 								<div style={{ display: 'flex', flexDirection: 'column' }}>
 									<a
@@ -431,42 +602,50 @@ export function JobList() {
 								)}
 							</td>
 							<td className="col-posted">{j.datePosted ? new Date(j.datePosted).toLocaleDateString() : '—'}</td>
-							<td className="col-status">
+							<td
+								className="col-status"
+								onClick={(e) => e.stopPropagation()}
+							>
 								<StatusDropdown id={j.id} value={j.status} />
 							</td>
-							<td className="col-notes">
-								<input
-									placeholder="Add note"
-									defaultValue={j.notes || ''}
-									onBlur={(e) => setNotes(j.id, e.target.value)}
-									className="input"
-									style={{ width: 220 }}
-								/>
-							</td>
 							<td className="col-actions" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-								<button
-									onClick={async () => {
-										const ok = confirm('Remove this job from your local list? This does not affect the source posting.');
-										if (!ok) return;
-										await removeJob(j.id);
-									}}
-									className="btn btn-danger btn-sm"
-									style={{ marginRight: 8 }}
-									title="Remove from local list"
-								>
-									Delete
-								</button>
+								{condensed ? (
+									<button
+										type="button"
+                                        className={`btn btn-ghost btn-icon ${expandedNotes.has(j.id) ? 'is-active' : ''}`}
+										onClick={(e) => { e.stopPropagation(); toggleRowNotes(j.id); }}
+										title={expandedNotes.has(j.id) ? 'Hide notes' : 'Show notes'}
+									>
+										📝
+									</button>
+								) : null}
 								<a
 									href={j.url}
 									target="_blank"
 									rel="noreferrer"
-									className="btn btn-accent btn-sm"
+									className="btn btn-accent btn-sm btn-icon"
 									style={{ textDecoration: 'none' }}
+									title="Open in new tab"
 								>
-									Open
+									↗
 								</a>
 							</td>
 						</tr>
+						{(!condensed || expandedNotes.has(j.id)) && (
+							<tr className="row-notes">
+								<td className="notes-cell" colSpan={9}>
+									<textarea
+										placeholder="Add note"
+										defaultValue={j.notes || ''}
+										onInput={(e) => { e.currentTarget.style.height = 'auto'; e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`; }}
+										onBlur={(e) => setNotes(j.id, (e.target as HTMLTextAreaElement).value)}
+										className="input notes-input"
+										rows={2}
+									/>
+								</td>
+							</tr>
+						)}
+						</>
 					))}
 				</tbody>
 			</table>

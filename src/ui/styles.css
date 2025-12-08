@@ -27,6 +27,9 @@
 	border-bottom: 1px solid var(--border);
 	gap: 12px;
 }
+.toolbar-wrap { flex-wrap: wrap; }
+.toolbar-left { display: flex; align-items: center; gap: 12px; flex: 1 1 320px; min-width: 260px; }
+.toolbar-right { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; }
 
 .input {
 	background: var(--card-2);
@@ -91,6 +94,7 @@
 	background: transparent;
 }
 .btn-danger:hover { background: rgba(239, 68, 68, 0.08); }
+.btn-icon.is-active { background: var(--border-2); }
 
 .badge {
 	display: inline-block;
@@ -113,11 +117,35 @@
 	top: 0;
 	background: var(--card);
 	z-index: 5;
+	position: sticky;
+	padding-right: 14px; /* space for resizer */
+	overflow: visible;
+}
+.col-resizer {
+	position: absolute;
+	right: 0;
+	top: 0;
+	bottom: 0;
+	width: 10px;
+	cursor: col-resize;
+	background: transparent;
+	z-index: 10;
+	user-select: none;
+	touch-action: none;
+}
+.col-resizer:active {
+	background: rgba(79,70,229,0.18);
+}
+.col-resizer:hover {
+	background: rgba(255,255,255,0.06);
 }
 .table th, .table td {
 	padding: 12px 10px;
 	border-top: 1px solid var(--border);
 	vertical-align: middle;
+	white-space: normal;
+	word-break: break-word;
+	overflow-wrap: anywhere;
 }
 .table tbody tr:hover {
 	background: #15161a;
@@ -151,6 +179,21 @@
 @keyframes spin {
 	from { transform: rotate(0deg); }
 	to { transform: rotate(360deg); }
+}
+
+/* Split view handle */
+.split-handle {
+	width: 6px;
+	cursor: col-resize;
+	background: var(--border);
+	touch-action: none;
+	user-select: none;
+}
+.split-handle:hover {
+	background: var(--border-2);
+}
+.split-handle:active {
+	background: var(--accent);
 }
 
 /* Responsive columns: on narrow viewports (approx half screen), hide non-essential columns */
@@ -199,5 +242,11 @@
 	.toolbar-search { width: 120px; }
 	.slider-compact { width: 70px; }
 }
+
+/* Notes input sizing inside table */
+.notes-input { width: 100%; }
+.notes-cell { padding: 6px 10px 12px; }
+.row-notes td { background: var(--card-2); }
+textarea.input { min-height: 56px; resize: vertical; line-height: 1.4; }
 
 

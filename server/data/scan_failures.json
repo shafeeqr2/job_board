@@ -1,5 +1,5 @@
 {
-  "timestamp": "2025-12-07T22:46:53.115Z",
+  "timestamp": "2025-12-08T00:19:47.190Z",
   "filters": {
     "locations": [
       "Austin, US",
@@ -26,8 +26,8 @@
     ]
   },
   "totalCompanies": 163,
-  "totalJobsFetched": 11619,
-  "totalJobsAfterFilters": 927,
+  "totalJobsFetched": 11620,
+  "totalJobsAfterFilters": 928,
   "failures": [
     {
       "company": "google",
@@ -69,7 +69,7 @@
       "company": "nvidia",
       "type": "workday",
       "reason": "fetch_error",
-      "error": "Workday API failed: 400 {\"errorCode\":\"HTTP_400\",\"errorCaseId\":\"E5E70FMIWBAPYN\",\"httpStatus\":400,\"locale\":\"*\",\"message\":\"\",\"messageParams\":{}}"
+      "error": "Workday API failed: 400 {\"errorCode\":\"HTTP_400\",\"errorCaseId\":\"0082DBMIWEM5C8\",\"httpStatus\":400,\"locale\":\"*\",\"message\":\"\",\"messageParams\":{}}"
     },
     {
       "company": "openai",
@@ -81,7 +81,7 @@
       "company": "salesforce",
       "type": "workday",
       "reason": "fetch_error",
-      "error": "Workday API failed: 400 {\"errorCode\":\"HTTP_400\",\"errorCaseId\":\"8A5C96MIWBATEV\",\"httpStatus\":400,\"locale\":\"*\",\"message\":\"\",\"messageParams\":{}}"
+      "error": "Workday API failed: 400 {\"errorCode\":\"HTTP_400\",\"errorCaseId\":\"EF07F9MIWEM80Q\",\"httpStatus\":400,\"locale\":\"*\",\"message\":\"\",\"messageParams\":{}}"
     },
     {
       "company": "sap",
