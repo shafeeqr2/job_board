@@ -44,12 +44,29 @@ export async function fetchWorkdayJobs(company, extra = {}) {
 	let total = Infinity;
 	const results = [];
 	while (offset < total) {
-		const url = `${searchUrl}?limit=${pageSize}&offset=${offset}`;
-		const res = await fetch(url, { headers: { 'accept': 'application/json' } });
+		const url = `${searchUrl}?limit=${pageSize}&offset=${offset}&locale=en-US`;
+		let res = await fetch(url, { headers: { 'accept': 'application/json', 'user-agent': 'Mozilla/5.0' } });
+		let data;
 		if (!res.ok) {
-			throw new Error(`Workday API failed: ${res.status} ${await res.text()}`);
+			// Some tenants require POST to /search instead of GET /jobs
+			const altUrl = searchUrl.replace(/\/jobs$/, '/search');
+			const body = JSON.stringify({ limit: pageSize, offset, appliedFacets: {} });
+			const alt = await fetch(`${altUrl}`, {
+				method: 'POST',
+				headers: {
+					'accept': 'application/json',
+					'content-type': 'application/json',
+					'user-agent': 'Mozilla/5.0',
+				},
+				body,
+			});
+			if (!alt.ok) {
+				throw new Error(`Workday API failed: ${res.status} ${await res.text()}`);
+			}
+			data = await alt.json();
+		} else {
+			data = await res.json();
 		}
-		const data = await res.json();
 		const postings = toArray(data.jobPostings || data.postings || data.items);
 		total = Number.isFinite(data.total) ? data.total : (offset + postings.length);
 		for (const p of postings) {
@@ -86,5 +103,6 @@ export async function fetchWorkdayJobs(company, extra = {}) {
 	}
 	return results;
 }
+
 
 

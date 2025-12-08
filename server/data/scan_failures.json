@@ -1,5 +1,5 @@
 {
-  "timestamp": "2025-12-08T00:19:47.190Z",
+  "timestamp": "2025-12-08T04:54:01.103Z",
   "filters": {
     "locations": [
       "Austin, US",
@@ -26,50 +26,14 @@
     ]
   },
   "totalCompanies": 163,
-  "totalJobsFetched": 11620,
+  "totalJobsFetched": 11628,
   "totalJobsAfterFilters": 928,
   "failures": [
-    {
-      "company": "google",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "apple",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "meta",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "amazon",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "microsoft",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "netflix",
-      "type": "greenhouse",
-      "reason": "fetch_error",
-      "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
-    },
-    {
-      "company": "tesla",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
     {
       "company": "nvidia",
       "type": "workday",
       "reason": "fetch_error",
-      "error": "Workday API failed: 400 {\"errorCode\":\"HTTP_400\",\"errorCaseId\":\"0082DBMIWEM5C8\",\"httpStatus\":400,\"locale\":\"*\",\"message\":\"\",\"messageParams\":{}}"
+      "error": "Workday API failed: 400 {\"errorCode\":\"HTTP_400\",\"errorCaseId\":\"9C1F44MIWOE6V2\",\"httpStatus\":400,\"locale\":\"*\",\"message\":\"\",\"messageParams\":{}}"
     },
     {
       "company": "openai",
@@ -81,47 +45,7 @@
       "company": "salesforce",
       "type": "workday",
       "reason": "fetch_error",
-      "error": "Workday API failed: 400 {\"errorCode\":\"HTTP_400\",\"errorCaseId\":\"EF07F9MIWEM80Q\",\"httpStatus\":400,\"locale\":\"*\",\"message\":\"\",\"messageParams\":{}}"
-    },
-    {
-      "company": "sap",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "oracle",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "cisco",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "intel",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "amd",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "broadcom",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "qualcomm",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "akamai",
-      "type": "custom",
-      "reason": "unsupported_adapter"
+      "error": "Workday API failed: 400 {\"errorCode\":\"HTTP_400\",\"errorCaseId\":\"DFCE4BMIWOE9TX\",\"httpStatus\":400,\"locale\":\"*\",\"message\":\"\",\"messageParams\":{}}"
     },
     {
       "company": "digitalocean",
@@ -130,25 +54,10 @@
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
     },
     {
-      "company": "newrelic",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
       "company": "confluent",
       "type": "greenhouse",
       "reason": "fetch_error",
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
-    },
-    {
-      "company": "netapp",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "f5",
-      "type": "custom",
-      "reason": "unsupported_adapter"
     },
     {
       "company": "github",
@@ -163,30 +72,10 @@
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
     },
     {
-      "company": "epam",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
       "company": "crowdstrike",
       "type": "greenhouse",
       "reason": "fetch_error",
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
-    },
-    {
-      "company": "fortinet",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "checkpoint",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "gendigital",
-      "type": "custom",
-      "reason": "unsupported_adapter"
     },
     {
       "company": "notion",
@@ -199,16 +88,6 @@
       "type": "greenhouse",
       "reason": "fetch_error",
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
-    },
-    {
-      "company": "canva",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
-      "company": "miro",
-      "type": "custom",
-      "reason": "unsupported_adapter"
     },
     {
       "company": "box",
@@ -313,11 +192,6 @@
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
     },
     {
-      "company": "ubisoft",
-      "type": "custom",
-      "reason": "unsupported_adapter"
-    },
-    {
       "company": "wealthsimple",
       "type": "greenhouse",
       "reason": "fetch_error",
@@ -328,11 +202,6 @@
       "type": "greenhouse",
       "reason": "fetch_error",
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
-    },
-    {
-      "company": "constellationsoftware",
-      "type": "custom",
-      "reason": "unsupported_adapter"
     },
     {
       "company": "coveo",
@@ -466,5 +335,6 @@
       "reason": "fetch_error",
       "error": "Greenhouse API failed: 404 {\"status\":404,\"error\":\"Job not found\"}"
     }
-  ]
+  ],
+  "skipped": []
 }

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { fetchLeverJobs } from './sources/lever.mjs';
 import { fetchGreenhouseJobs } from './sources/greenhouse.mjs';
 import { fetchWorkdayJobs } from './sources/workday.mjs';
+import { fetchCustomJobs } from './sources/custom.mjs';
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 
@@ -110,6 +111,8 @@ const TYPE_OVERRIDES = {
 	// Many of these vendors actually use Greenhouse
 	crowdstrike: 'greenhouse',
 	redditinc: 'greenhouse',
+	// Known not on Greenhouse despite historical config
+	netflix: 'custom',
 };
 
 const GREENHOUSE_SLUG_OVERRIDES = {
@@ -118,6 +121,8 @@ const GREENHOUSE_SLUG_OVERRIDES = {
 	redditinc: 'reddit',
 	zillow: 'zillowgroup', // Zillow Group board
 	netease: 'neteasegames', // NetEase Games board
+	// Some vendors rebrand their slug; keep aliases here as we discover them
+	// valvesoftware: 'valvesoftware', // reserved placeholder
 };
 
 function canonicalizeLocationServer(raw) {
@@ -274,6 +279,7 @@ async function run() {
 			: null;
 	const all = [];
 	const failures = [];
+	const skipped = [];
 	for (const entry of config) {
 		// apply type/slug overrides for known cases
 		let effType = entry.type;
@@ -298,14 +304,17 @@ async function run() {
 				const jobs = await fetchWorkdayJobs(effCompany, entry.extra || {});
 				console.log(` → ${effCompany}: fetched ${jobs.length} jobs from Workday`);
 				all.push(...jobs);
+			} else if (effType === 'custom') {
+				const jobs = await fetchCustomJobs(effCompany, entry.extra || {});
+				console.log(` → ${effCompany}: fetched ${jobs.length} jobs from Custom`);
+				all.push(...jobs);
 			} else {
 				console.log(` → ${effCompany}: skipped (unsupported type: ${effType})`);
-				failures.push({
+				skipped.push({
 					company: effCompany,
 					type: effType,
 					reason: 'unsupported_adapter',
 				});
-				// Unknown type placeholder; you can add custom scrapers later
 			}
 		} catch (e) {
 			console.error('Failed to crawl', { type: effType, company: effCompany }, e);
@@ -346,10 +355,11 @@ async function run() {
 		totalJobsFetched: all.length,
 		totalJobsAfterFilters: relevant.length,
 		failures,
+		skipped,
 	};
 	await fs.writeFile(FAIL_OUT, JSON.stringify(report, null, 2));
 	console.log(
-		`Wrote ${relevant.length} jobs to ${OUT_PATH}. Scan failures summary (${failures.length}) → ${FAIL_OUT}`,
+		`Wrote ${relevant.length} jobs to ${OUT_PATH}. Failures: ${failures.length}, skipped: ${skipped.length} → ${FAIL_OUT}`,
 	);
 }
 
