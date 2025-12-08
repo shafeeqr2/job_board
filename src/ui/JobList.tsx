@@ -6,6 +6,7 @@ import { canonicalizeLocation, MAJOR_TECH_LOCATIONS } from '../utils/location';
 import { HeaderFilter } from './HeaderFilter';
 import { ProfileMenu } from './ProfileMenu';
 
+
 type SortKey = 'date' | 'title' | 'company' | 'match';
 
 function matchesSearch(job: Job, q: string) {
@@ -33,6 +34,17 @@ export function JobList() {
 	const scanRefreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const [sortKey, setSortKey] = useState<SortKey>('date');
 	const { profileTerms } = useJobs();
+	// Debounced search: keep a local draft and commit to filters after a short delay to reduce re-renders
+	const [searchDraft, setSearchDraft] = useState<string>(filters.search);
+	useEffect(() => {
+		setSearchDraft(filters.search || '');
+	}, [filters.search]);
+	useEffect(() => {
+		const t = setTimeout(() => {
+			setFilters({ search: searchDraft });
+		}, 150);
+		return () => clearTimeout(t);
+	}, [searchDraft, setFilters]);
 	// Global condensed mode for notes
 	const [condensed, setCondensed] = useState<boolean>(() => {
 		try {
@@ -156,6 +168,57 @@ export function JobList() {
 		e.stopPropagation();
 	}
 
+	function normalizeToken(t: unknown): string {
+		const x = (t ?? '').toString().toLowerCase();
+		if (x === 'c#') return 'csharp';
+		if (x.includes('node.js')) return 'node';
+		if (x.includes('react.js')) return 'react';
+		return x.replace(/[^a-z0-9+#.]/g, ' ');
+	}
+
+	function tokenize(text: unknown): string[] {
+		return normalizeToken(text)
+			.split(/\s+/)
+			.filter(Boolean);
+	}
+
+	function computeMatchScore(job: Job, keywords: ProfileKeyword[]): number {
+		if (!keywords || !keywords.length) return 0;
+		const bag = new Set<string>();
+		bag.add((job.roleCategory || '').toString().toLowerCase());
+		for (const t of tokenize(job.title || '')) bag.add(t);
+		for (const t of tokenize(job.description || '')) bag.add(t);
+		for (const t of (job.tags || [])) for (const v of tokenize(t)) bag.add(v);
+		let sum = 0;
+		let matchedCount = 0;
+		for (const k of keywords) {
+			const term = (k as any)?.term ?? (k as unknown as string);
+			const weight = Number((k as any)?.weight ?? 5);
+			if (term && bag.has(String(term))) {
+				const w = Number.isFinite(weight) ? Math.max(1, Math.min(10, weight)) : 5;
+				sum += w;
+				matchedCount += 1;
+			}
+		}
+		const denom = Math.max(5, matchedCount);
+		return denom > 0 ? Math.min(1, sum / (10 * denom)) : 0;
+	}
+
+	const matchScores = useMemo(() => {
+		const m = new Map<string, number>();
+		if (!profileTerms.length) return m;
+		for (const j of jobs) {
+			m.set(j.id, computeMatchScore(j, profileTerms));
+		}
+		return m;
+	}, [jobs, profileTerms]);
+
+	function matchColor(score: number): string {
+		if (score >= 0.7) return 'var(--accent-2)';
+		if (score >= 0.4) return 'var(--accent)';
+		return 'var(--muted)';
+	}
+
 	const roleOptions: { label: string; value: RoleCategory }[] = useMemo(
 		() => [
 			{ label: 'Frontend', value: 'frontend' },
@@ -214,7 +277,7 @@ export function JobList() {
 		const hasRoles = rolesSet.size > 0;
 		const hasRemotes = remotesSet.size > 0;
 		const hasStatuses = statusesSet.size > 0;
-		const hasSearch = !!filters.search?.trim();
+		const hasSearch = !!(filters.search && filters.search.trim());
 
 		return base
 			.filter((j) => {
@@ -238,15 +301,15 @@ export function JobList() {
 				}
 				// Match threshold (applies only when profile is present)
 				if (profileTerms.length && filters.minMatch > 0) {
-					const score = computeMatchScore(j, profileTerms) * 100;
-					if (score < filters.minMatch) return false;
+					const s = (matchScores.get(j.id) ?? 0) * 100;
+					if (s < filters.minMatch) return false;
 				}
 				return true;
 			})
 			.sort((a, b) => {
 				if (sortKey === 'match') {
-					const am = computeMatchScore(a, profileTerms);
-					const bm = computeMatchScore(b, profileTerms);
+					const am = matchScores.get(a.id) ?? 0;
+					const bm = matchScores.get(b.id) ?? 0;
 					return bm - am;
 				}
 				if (sortKey === 'company') return a.company.localeCompare(b.company);
@@ -255,53 +318,7 @@ export function JobList() {
 				const bd = b.datePosted ? Date.parse(b.datePosted) : 0;
 				return bd - ad;
 			});
-	}, [jobs, filters, sortKey, profileTerms]);
-
-	function normalizeToken(t: unknown): string {
-		const x = (t ?? '').toString().toLowerCase();
-		if (x === 'c#') return 'csharp';
-		if (x.includes('node.js')) return 'node';
-		if (x.includes('react.js')) return 'react';
-		return x.replace(/[^a-z0-9+#.]/g, ' ');
-	}
-
-	function tokenize(text: unknown): string[] {
-		return normalizeToken(text)
-			.split(/\s+/)
-			.filter(Boolean);
-	}
-
-	function computeMatchScore(job: Job, keywords: ProfileKeyword[]): number {
-		if (!keywords || !keywords.length) return 0;
-		// Build token bag from job fields
-		const bag = new Set<string>();
-		bag.add((job.roleCategory || '').toString().toLowerCase());
-		for (const t of tokenize(job.title || '')) bag.add(t);
-		for (const t of tokenize(job.description || '')) bag.add(t);
-		for (const t of (job.tags || [])) for (const v of tokenize(t)) bag.add(v);
-		// Sum matched weights and count matched terms
-		let sum = 0;
-		let matchedCount = 0;
-		for (const k of keywords) {
-			const term = (k as any)?.term ?? (k as unknown as string);
-			const weight = Number((k as any)?.weight ?? 5);
-			if (term && bag.has(String(term))) {
-				const w = Number.isFinite(weight) ? Math.max(1, Math.min(10, weight)) : 5;
-				sum += w;
-				matchedCount += 1;
-			}
-		}
-		// denom = max(5, number of profile terms that appear in the job)
-		const denom = Math.max(5, matchedCount);
-		return denom > 0 ? Math.min(1, sum / (10 * denom)) : 0;
-	}
-
-	function matchColor(score: number): string {
-		// thresholds: >=0.7 strong (accent-2), >=0.4 medium (accent), else muted
-		if (score >= 0.7) return 'var(--accent-2)';
-		if (score >= 0.4) return 'var(--accent)';
-		return 'var(--muted)';
-	}
+	}, [jobs, filters, sortKey, profileTerms, matchScores]);
 
 	return (
 		<div className="card" style={{ overflow: 'visible' }}>
@@ -312,8 +329,8 @@ export function JobList() {
 					</div>
 					<input
 						placeholder="Search (title, company, location)"
-						value={filters.search}
-						onChange={(e) => setFilters({ search: e.target.value })}
+						value={searchDraft}
+						onChange={(e) => setSearchDraft(e.target.value)}
 						className="input toolbar-search"
 					/>
 				</div>
@@ -341,7 +358,7 @@ export function JobList() {
 								onChange={(e) => setFilters({ minMatch: parseInt(e.target.value, 10) })}
 								className="slider-compact"
 							/>
-							<span className="hide-md" style={{ fontSize: 12, color: 'var(--text)' }}>{filters.minMatch}%</span>
+							<span style={{ fontSize: 12, color: 'var(--text)' }}>{filters.minMatch}%</span>
 						</div>
 					) : null}
 					<ProfileMenu />
@@ -365,7 +382,6 @@ export function JobList() {
 							const ok = confirm('Clear all jobs? This will remove your local list and clear the server cache until the next Scan.');
 							if (!ok) return;
 							try {
-								// Attempt to stop any running scan, and cancel any pending auto-refresh timer
 								try {
 									await fetch('/api/scan/stop', { method: 'POST' });
 								} catch {}
@@ -373,19 +389,17 @@ export function JobList() {
 									clearTimeout(scanRefreshTimer.current);
 									scanRefreshTimer.current = null;
 								}
-								// Clear server copy so refresh does not repopulate immediately
 								const resp = await fetch('/api/clear', { method: 'POST' });
 								if (!resp.ok) {
 									// Server didn't clear; skip refresh to avoid repopulating from stale server
 									await clearJobs();
 									return;
 								}
-							} catch {}
+							} finally {}
 							await clearJobs();
-							// Refresh UI state from server (should be empty now)
 							await refreshFromServer();
 						}}
-						className="btn btn-outline btn-sm btn-icon"
+						className="btn btn-outline btn-sm"
 						title="Clear local and server jobs"
 					>
 						🗑️ Clear jobs
@@ -403,7 +417,6 @@ export function JobList() {
 									headers: { 'content-type': 'application/json' },
 									body,
 								});
-								// give it a small delay to start, then try a refresh
 								if (scanRefreshTimer.current) {
 									clearTimeout(scanRefreshTimer.current);
 								}
@@ -411,7 +424,6 @@ export function JobList() {
 									refreshFromServer();
 								}, 3000);
 							} finally {
-								// keep the banner visible a bit longer; user can continue browsing
 								setTimeout(() => setScanning(false), 20000);
 							}
 						}}
@@ -438,51 +450,15 @@ export function JobList() {
 			) : null}
 			<table className="table">
 				<colgroup>
-					<col
-						className="col-title"
-						ref={(el) => (colRefs.current.title = el)}
-						style={{ width: colWidths.title ? `${colWidths.title}px` : '24%' }}
-					/>
-					<col
-						className="col-company"
-						ref={(el) => (colRefs.current.company = el)}
-						style={{ width: colWidths.company ? `${colWidths.company}px` : '12%' }}
-					/>
-					<col
-						className="col-location"
-						ref={(el) => (colRefs.current.location = el)}
-						style={{ width: colWidths.location ? `${colWidths.location}px` : '16%' }}
-					/>
-					<col
-						className="col-remote"
-						ref={(el) => (colRefs.current.remote = el)}
-						style={{ width: colWidths.remote ? `${colWidths.remote}px` : '6%' }}
-					/>
-					<col
-						className="col-role"
-						ref={(el) => (colRefs.current.role = el)}
-						style={{ width: colWidths.role ? `${colWidths.role}px` : '6%' }}
-					/>
-					<col
-						className="col-match"
-						ref={(el) => (colRefs.current.match = el)}
-						style={{ width: colWidths.match ? `${colWidths.match}px` : '7%' }}
-					/>
-					<col
-						className="col-posted"
-						ref={(el) => (colRefs.current.posted = el)}
-						style={{ width: colWidths.posted ? `${colWidths.posted}px` : '7%' }}
-					/>
-					<col
-						className="col-status"
-						ref={(el) => (colRefs.current.status = el)}
-						style={{ width: colWidths.status ? `${colWidths.status}px` : '8%' }}
-					/>
-					<col
-						className="col-actions"
-						ref={(el) => (colRefs.current.actions = el)}
-						style={{ width: colWidths.actions ? `${colWidths.actions}px` : '7%' }}
-					/>
+					<col className="col-title" ref={(el) => (colRefs.current.title = el)} style={{ width: colWidths.title ? `${colWidths.title}px` : '24%' }} />
+					<col className="col-company" ref={(el) => (colRefs.current.company = el)} style={{ width: colWidths.company ? `${colWidths.company}px` : '12%' }} />
+					<col className="col-location" ref={(el) => (colRefs.current.location = el)} style={{ width: colWidths.location ? `${colWidths.location}px` : '16%' }} />
+					<col className="col-remote" ref={(el) => (colRefs.current.remote = el)} style={{ width: colWidths.remote ? `${colWidths.remote}px` : '6%' }} />
+					<col className="col-role" ref={(el) => (colRefs.current.role = el)} style={{ width: colWidths.role ? `${colWidths.role}px` : '6%' }} />
+					<col className="col-match" ref={(el) => (colRefs.current.match = el)} style={{ width: colWidths.match ? `${colWidths.match}px` : '7%' }} />
+					<col className="col-posted" ref={(el) => (colRefs.current.posted = el)} style={{ width: colWidths.posted ? `${colWidths.posted}px` : '7%' }} />
+					<col className="col-status" ref={(el) => (colRefs.current.status = el)} style={{ width: colWidths.status ? `${colWidths.status}px` : '8%' }} />
+					<col className="col-actions" ref={(el) => (colRefs.current.actions = el)} style={{ width: colWidths.actions ? `${colWidths.actions}px` : '7%' }} />
 				</colgroup>
 				<thead>
 					<tr style={{ textAlign: 'left', fontSize: 12, color: 'var(--muted)' }}>
@@ -492,46 +468,22 @@ export function JobList() {
 						</th>
 						<th className="col-company" ref={(el) => (thRefs.current.company = el)}>
 							<span>Company</span>
-							<HeaderFilter
-								label="Company"
-								options={companyOptions}
-								values={filters.companies}
-								onChange={(vals) => setFilters({ companies: vals })}
-								minWidth={220}
-							/>
+							<HeaderFilter label="Company" options={companyOptions} values={filters.companies} onChange={(vals) => setFilters({ companies: vals })} minWidth={220} />
 							<span className="col-resizer" onMouseDown={(e) => startResize('company', e)} />
 						</th>
 						<th className="col-location" ref={(el) => (thRefs.current.location = el)}>
 							<span>Location</span>
-							<HeaderFilter
-								label="Location"
-								options={locationOptions}
-								values={filters.locations}
-								onChange={(vals) => setFilters({ locations: vals })}
-								minWidth={260}
-							/>
+							<HeaderFilter label="Location" options={locationOptions} values={filters.locations} onChange={(vals) => setFilters({ locations: vals })} minWidth={260} />
 							<span className="col-resizer" onMouseDown={(e) => startResize('location', e)} />
 						</th>
 						<th className="col-remote" ref={(el) => (thRefs.current.remote = el)}>
 							<span>Type</span>
-							<HeaderFilter
-								label="Type"
-								options={remoteOptions}
-								values={filters.remotes}
-								onChange={(vals) => setFilters({ remotes: vals as RemoteType[] })}
-								minWidth={180}
-							/>
+							<HeaderFilter label="Type" options={remoteOptions} values={filters.remotes} onChange={(vals) => setFilters({ remotes: vals as RemoteType[] })} minWidth={180} />
 							<span className="col-resizer" onMouseDown={(e) => startResize('remote', e)} />
 						</th>
 						<th className="col-role" ref={(el) => (thRefs.current.role = el)}>
 							<span>Role</span>
-							<HeaderFilter
-								label="Role"
-								options={roleOptions}
-								values={filters.roles}
-								onChange={(vals) => setFilters({ roles: vals as RoleCategory[] })}
-								minWidth={220}
-							/>
+							<HeaderFilter label="Role" options={roleOptions} values={filters.roles} onChange={(vals) => setFilters({ roles: vals as RoleCategory[] })} minWidth={220} />
 							<span className="col-resizer" onMouseDown={(e) => startResize('role', e)} />
 						</th>
 						<th className="col-match" ref={(el) => (thRefs.current.match = el)}>
@@ -544,13 +496,7 @@ export function JobList() {
 						</th>
 						<th className="col-status" ref={(el) => (thRefs.current.status = el)}>
 							<span>Status</span>
-							<HeaderFilter
-								label="Status"
-								options={statusOptions}
-								values={filters.statuses}
-								onChange={(vals) => setFilters({ statuses: vals as JobStatus[] })}
-								minWidth={200}
-							/>
+							<HeaderFilter label="Status" options={statusOptions} values={filters.statuses} onChange={(vals) => setFilters({ statuses: vals as JobStatus[] })} minWidth={200} />
 							<span className="col-resizer" onMouseDown={(e) => startResize('status', e)} />
 						</th>
 						<th className="col-actions" ref={(el) => (thRefs.current.actions = el)}>
@@ -561,96 +507,76 @@ export function JobList() {
 				</thead>
 				<tbody>
 					{filtered.map((j) => (
-						<>
+						<React.Fragment key={j.id}>
 						<tr>
 							<td className="col-title" style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>
 								<div style={{ display: 'flex', flexDirection: 'column' }}>
-									<a
-										href={j.url}
-										target="_blank"
-										rel="noreferrer"
-										style={{ color: 'var(--text)', textDecoration: 'none' }}
-									>
+									<a href={j.url} target="_blank" rel="noreferrer" style={{ color: 'var(--text)', textDecoration: 'none' }}>
 										{j.title}
 									</a>
 									<div style={{ fontSize: 12, color: 'var(--muted)' }}>{j.source}</div>
-								</div>
-							</td>
-							<td className="col-company" style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>{j.company}</td>
-							<td className="col-location" style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>
-								{(j.locations && j.locations.length
-									? j.locations
-									: [canonicalizeLocation(j.location || '')]
-								)
-									.filter(Boolean)
-									.join(', ') || '—'}
-							</td>
-							<td className="col-remote" style={{ textTransform: 'capitalize' }}>{j.remoteType}</td>
-							<td className="col-role" style={{ textTransform: 'capitalize' }}>{j.roleCategory}</td>
-							<td className="col-match">
-								{profileTerms.length ? (
-									<span
-										style={{
-											color: matchColor(computeMatchScore(j, profileTerms)),
-											fontWeight: 600,
-										}}
-									>
-										{Math.round(computeMatchScore(j, profileTerms) * 100)}%
-									</span>
-								) : (
-									'—'
-								)}
-							</td>
-							<td className="col-posted">{j.datePosted ? new Date(j.datePosted).toLocaleDateString() : '—'}</td>
-							<td
-								className="col-status"
-								onClick={(e) => e.stopPropagation()}
-							>
-								<StatusDropdown id={j.id} value={j.status} />
-							</td>
-							<td className="col-actions" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-								{condensed ? (
-									<button
-										type="button"
-                                        className={`btn btn-ghost btn-icon ${expandedNotes.has(j.id) ? 'is-active' : ''}`}
-										onClick={(e) => { e.stopPropagation(); toggleRowNotes(j.id); }}
-										title={expandedNotes.has(j.id) ? 'Hide notes' : 'Show notes'}
-									>
-										📝
-									</button>
-								) : null}
-								<a
-									href={j.url}
-									target="_blank"
-									rel="noreferrer"
-									className="btn btn-accent btn-sm btn-icon"
-									style={{ textDecoration: 'none' }}
-									title="Open in new tab"
+							</div>
+						</td>
+						<td className="col-company" style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>{j.company}</td>
+						<td className="col-location" style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>
+							{(j.locations && j.locations.length ? j.locations : [canonicalizeLocation(j.location || '')])
+								.filter(Boolean)
+								.join(', ') || '—'}
+						</td>
+						<td className="col-remote" style={{ textTransform: 'capitalize' }}>{j.remoteType}</td>
+						<td className="col-role" style={{ textTransform: 'capitalize' }}>{j.roleCategory}</td>
+						<td className="col-match">
+							{profileTerms.length ? (
+								<span style={{ color: matchColor((matchScores.get(j.id) ?? 0)), fontWeight: 600 }}>
+									{Math.round((matchScores.get(j.id) ?? 0) * 100)}%
+								</span>
+							) : (
+								'—'
+							)}
+						</td>
+						<td className="col-posted">{j.datePosted ? new Date(j.datePosted).toLocaleDateString() : '—'}</td>
+						<td className="col-status" onClick={(e) => e.stopPropagation()}>
+							<StatusDropdown id={j.id} value={j.status} />
+						</td>
+						<td className="col-actions" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+							{condensed ? (
+								<button
+									type="button"
+									className={`btn btn-ghost btn-icon ${expandedNotes.has(j.id) ? 'is-active' : ''}`}
+									onClick={(e) => {
+										e.stopPropagation();
+										toggleRowNotes(j.id);
+									}}
+									title={expandedNotes.has(j.id) ? 'Hide notes' : 'Show notes'}
 								>
-									↗
-								</a>
-							</td>
-						</tr>
-						{(!condensed || expandedNotes.has(j.id)) && (
-							<tr className="row-notes">
-								<td className="notes-cell" colSpan={9}>
-									<textarea
-										placeholder="Add note"
-										defaultValue={j.notes || ''}
-										onInput={(e) => { e.currentTarget.style.height = 'auto'; e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`; }}
-										onBlur={(e) => setNotes(j.id, (e.target as HTMLTextAreaElement).value)}
-										className="input notes-input"
-										rows={2}
-									/>
-								</td>
-							</tr>
-						)}
-						</>
-					))}
-				</tbody>
-			</table>
-		</div>
-	);
+									📝
+								</button>
+							) : null}
+							<a href={j.url} target="_blank" rel="noreferrer" className="btn btn-accent btn-sm btn-icon" style={{ textDecoration: 'none' }} title="Open in new tab">
+								↗
+							</a>
+						</td>
+					</tr>
+					{(!condensed || expandedNotes.has(j.id)) && (
+					<tr className="row-notes">
+						<td className="notes-cell" colSpan={9}>
+							<textarea
+								placeholder="Add note"
+								defaultValue={j.notes || ''}
+								onInput={(e) => { e.currentTarget.style.height = 'auto'; e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`; }}
+								onBlur={(e) => setNotes(j.id, (e.target as HTMLTextAreaElement).value)}
+								className="input notes-input"
+								rows={2}
+							/>
+						</td>
+					</tr>
+					)}
+					</React.Fragment>
+				))}
+			</tbody>
+		</table>
+	</div>
+);
 }
 
 
