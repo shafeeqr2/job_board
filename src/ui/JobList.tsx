@@ -261,12 +261,22 @@ export function JobList() {
 		[jobs],
 	);
 	const matchScores = useMemo(() => {
-		const m = new Map<string, number>();
-		if (!profileTerms.length) return m;
+		const raw = new Map<string, number>();
+		if (!profileTerms.length) return raw;
+		let max = 0;
 		for (const j of jobs) {
-			m.set(j.id, computeMatchScore(j, profileTerms));
+			const s = computeMatchScore(j, profileTerms);
+			raw.set(j.id, s);
+			if (s > max) max = s;
 		}
-		return m;
+		// Calibrate scale so the best job doesn't cap at a low percent.
+		// Anchor at at least 0.4 so a 40% best becomes ~100%.
+		const anchor = Math.max(max, 0.4) || 1;
+		const scaled = new Map<string, number>();
+		for (const [id, s] of raw) {
+			scaled.set(id, Math.min(1, s / anchor));
+		}
+		return scaled;
 	}, [matchContentKey, profileTerms]);
 
 	function matchColor(score: number): string {
@@ -335,45 +345,46 @@ export function JobList() {
 		const hasStatuses = statusesSet.size > 0;
 		const hasSearch = !!(filters.search && filters.search.trim());
 
-		return base
-			.filter((j) => {
-				// AND across groups
-				if (hasSearch && !matchesSearch(j, filters.search)) return false;
-				if (hasCompanies && !companiesSet.has(j.company)) return false;
-				if (hasRoles && !rolesSet.has(j.roleCategory)) return false;
-				if (hasRemotes && !remotesSet.has(j.remoteType)) return false;
-				if (hasStatuses && !statusesSet.has(j.status)) return false;
-				if (hasLocations) {
-					const list =
-						j.locations && j.locations.length ? j.locations : [canonicalizeLocation(j.location || '')];
-					let ok = false;
-					for (const loc of list) {
-						if (locationsSet.has(loc)) {
-							ok = true;
-							break;
-						}
+		// First pass: apply all filters except match threshold
+		const withoutMatch = base.filter((j) => {
+			if (hasSearch && !matchesSearch(j, filters.search)) return false;
+			if (hasCompanies && !companiesSet.has(j.company)) return false;
+			if (hasRoles && !rolesSet.has(j.roleCategory)) return false;
+			if (hasRemotes && !remotesSet.has(j.remoteType)) return false;
+			if (hasStatuses && !statusesSet.has(j.status)) return false;
+			if (hasLocations) {
+				const list = j.locations && j.locations.length ? j.locations : [canonicalizeLocation(j.location || '')];
+				let ok = false;
+				for (const loc of list) {
+					if (locationsSet.has(loc)) {
+						ok = true;
+						break;
 					}
-					if (!ok) return false;
 				}
-				// Match threshold (applies only when profile is present)
-				if (profileTerms.length && filters.minMatch > 0) {
-					const s = (matchScores.get(j.id) ?? 0) * 100;
-					if (s < filters.minMatch) return false;
-				}
-				return true;
-			})
-			.sort((a, b) => {
-				if (sortKey === 'match') {
-					const am = matchScores.get(a.id) ?? 0;
-					const bm = matchScores.get(b.id) ?? 0;
-					return bm - am;
-				}
-				if (sortKey === 'company') return a.company.localeCompare(b.company);
-				if (sortKey === 'title') return a.title.localeCompare(b.title);
-				const ad = a.datePosted ? Date.parse(a.datePosted) : 0;
-				const bd = b.datePosted ? Date.parse(b.datePosted) : 0;
-				return bd - ad;
-			});
+				if (!ok) return false;
+			}
+			return true;
+		});
+		// Second pass: apply match threshold strictly if present
+		const withMatch =
+			profileTerms.length && filters.minMatch > 0
+				? withoutMatch.filter((j) => {
+						const s = (matchScores.get(j.id) ?? 0) * 100;
+						return s >= filters.minMatch;
+				  })
+				: withoutMatch;
+		return withMatch.sort((a, b) => {
+			if (sortKey === 'match') {
+				const am = matchScores.get(a.id) ?? 0;
+				const bm = matchScores.get(b.id) ?? 0;
+				return bm - am;
+			}
+			if (sortKey === 'company') return a.company.localeCompare(b.company);
+			if (sortKey === 'title') return a.title.localeCompare(b.title);
+			const ad = a.datePosted ? Date.parse(a.datePosted) : 0;
+			const bd = b.datePosted ? Date.parse(b.datePosted) : 0;
+			return bd - ad;
+		});
 	}, [jobs, filters, sortKey, profileTerms, matchScores]);
 
 	return (
