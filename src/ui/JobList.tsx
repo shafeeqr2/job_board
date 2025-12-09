@@ -170,39 +170,82 @@ export function JobList() {
 	}
 
 	function normalizeToken(t: unknown): string {
-		const x = (t ?? '').toString().toLowerCase();
-		if (x === 'c#') return 'csharp';
-		if (x.includes('node.js')) return 'node';
-		if (x.includes('react.js')) return 'react';
-		return x.replace(/[^a-z0-9+#.]/g, ' ');
+		// Lowercase and normalize common tech synonyms to a canonical token
+		let x = (t ?? '').toString().toLowerCase();
+		x = x.normalize('NFKD'); // strip diacritics
+		// Canonicalize common variants
+		x = x.replace(/\bc\+\+\b/g, 'cpp');
+		x = x.replace(/\bc#\b/g, 'csharp');
+		x = x.replace(/\bnode\.?js\b/g, 'node');
+		x = x.replace(/\breact\.?js\b/g, 'react');
+		x = x.replace(/\bjs\b/g, 'javascript');
+		x = x.replace(/\bts\b/g, 'typescript');
+		// Replace non-alphanum (except + and # which we mapped) with space
+		x = x.replace(/[^a-z0-9]+/g, ' ').trim();
+		return x;
 	}
 
 	function tokenize(text: unknown): string[] {
-		return normalizeToken(text)
-			.split(/\s+/)
-			.filter(Boolean);
+		const n = normalizeToken(text);
+		return n ? n.split(/\s+/).filter(Boolean) : [];
+	}
+
+	function normalizeTextBlob(parts: unknown[]): { blob: string; tokens: Set<string> } {
+		const joined = parts
+			.map((p) => normalizeToken(p))
+			.filter(Boolean)
+			.join(' ');
+		const toks = new Set(joined.split(/\s+/).filter(Boolean));
+		return { blob: ` ${joined} `, tokens: toks }; // pad with spaces for simple word-boundary checks
+	}
+
+	function escapeRegExp(s: string): string {
+		return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 	}
 
 	function computeMatchScore(job: Job, keywords: ProfileKeyword[]): number {
 		if (!keywords || !keywords.length) return 0;
-		const bag = new Set<string>();
-		bag.add((job.roleCategory || '').toString().toLowerCase());
-		for (const t of tokenize(job.title || '')) bag.add(t);
-		for (const t of tokenize(job.description || '')) bag.add(t);
-		for (const t of (job.tags || [])) for (const v of tokenize(t)) bag.add(v);
-		let sum = 0;
-		let matchedCount = 0;
+		// Build normalized text blob and token set once
+		const { blob, tokens } = normalizeTextBlob([
+			job.roleCategory || '',
+			job.title || '',
+			job.description || '',
+			...(job.tags || []),
+		]);
+		let totalWeight = 0;
+		let covered = 0;
 		for (const k of keywords) {
-			const term = (k as any)?.term ?? (k as unknown as string);
-			const weight = Number((k as any)?.weight ?? 5);
-			if (term && bag.has(String(term))) {
-				const w = Number.isFinite(weight) ? Math.max(1, Math.min(10, weight)) : 5;
-				sum += w;
-				matchedCount += 1;
+			const term = String((k as any)?.term ?? '');
+			let weight = Number((k as any)?.weight ?? 5);
+			if (!Number.isFinite(weight)) weight = 5;
+			weight = Math.max(1, Math.min(10, weight));
+			if (!term) continue;
+			totalWeight += weight;
+			const normTerm = normalizeToken(term);
+			if (!normTerm) continue;
+			// Exact whole-phrase match gives full credit
+			const phraseRe = new RegExp(`\\b${escapeRegExp(normTerm)}\\b`, 'i');
+			let coverage = 0;
+			if (phraseRe.test(blob)) {
+				coverage = 1;
+			} else {
+				// Partial credit: ratio of term tokens present in the job tokens
+				const tt = normTerm.split(/\s+/).filter(Boolean);
+				if (tt.length) {
+					let hit = 0;
+					for (const t of tt) {
+						if (tokens.has(t)) hit++;
+					}
+					coverage = hit / tt.length;
+				}
+			}
+			if (coverage > 0) {
+				covered += weight * Math.min(1, coverage);
 			}
 		}
-		const denom = Math.max(5, matchedCount);
-		return denom > 0 ? Math.min(1, sum / (10 * denom)) : 0;
+		const denom = Math.max(10, totalWeight); // keep denominator stable even for few terms
+		const score = denom > 0 ? covered / denom : 0;
+		return Math.max(0, Math.min(1, score));
 	}
 
 	// Recompute match scores only when content relevant to matching or profile terms change.
