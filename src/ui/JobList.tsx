@@ -23,6 +23,7 @@ export function JobList() {
 	const {
 		jobs,
 		filters,
+		setStatus,
 		setNotes,
 		setFilters,
 		saveCurrentAsPreferences,
@@ -60,7 +61,7 @@ export function JobList() {
 	}, [condensed]);
 	// Track which rows have notes expanded when condensed
 	const [expandedNotes, setExpandedNotes] = useState<Set<string>>(new Set());
-	const toggleRowNotes = (id: string) => {
+	const toggleRowNotes = React.useCallback((id: string) => {
 		setExpandedNotes((prev) => {
 			const next = new Set(prev);
 			if (next.has(id)) {
@@ -68,9 +69,9 @@ export function JobList() {
 			} else {
 				next.add(id);
 			}
-			return new Set(next);
+			return next;
 		});
-	};
+	}, []);
 	// Column widths (px). If undefined, fall back to default percentages.
 	type ColKey =
 		| 'title'
@@ -204,6 +205,18 @@ export function JobList() {
 		return denom > 0 ? Math.min(1, sum / (10 * denom)) : 0;
 	}
 
+	// Recompute match scores only when content relevant to matching or profile terms change.
+	// Build a stable key that ignores status changes to avoid recomputing on status toggles.
+	const matchContentKey = useMemo(
+		() =>
+			jobs
+				.map(
+					(j) =>
+						`${j.id}|${j.title}|${j.roleCategory}|${(j.description || '').length}|${(j.tags || []).length}`,
+				)
+				.join('§'),
+		[jobs],
+	);
 	const matchScores = useMemo(() => {
 		const m = new Map<string, number>();
 		if (!profileTerms.length) return m;
@@ -211,7 +224,7 @@ export function JobList() {
 			m.set(j.id, computeMatchScore(j, profileTerms));
 		}
 		return m;
-	}, [jobs, profileTerms]);
+	}, [matchContentKey, profileTerms]);
 
 	function matchColor(score: number): string {
 		if (score >= 0.7) return 'var(--accent-2)';
@@ -536,7 +549,7 @@ export function JobList() {
 						</td>
 						<td className="col-posted">{j.datePosted ? new Date(j.datePosted).toLocaleDateString() : '—'}</td>
 						<td className="col-status" onClick={(e) => e.stopPropagation()}>
-							<StatusDropdown id={j.id} value={j.status} />
+							<StatusDropdown id={j.id} value={j.status} onChange={setStatus} />
 						</td>
 						<td className="col-actions" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
 							{condensed ? (

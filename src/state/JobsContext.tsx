@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, useCallback, startTransition } from 'react';
 import type {
 	Job,
 	JobStatus,
@@ -115,15 +115,22 @@ export function JobsProvider({ children }: { children: React.ReactNode }) {
 		}
 	};
 
-	const setStatus = async (id: string, status: JobStatus) => {
-		await updateJobStatus(id, status);
-		setJobs((cur) => cur.map((j) => (j.id === id ? { ...j, status } : j)));
-	};
+	const setStatus = useCallback(async (id: string, status: JobStatus) => {
+		// Optimistic UI: update immediately for snappy dropdown, persist in background
+		startTransition(() => {
+			setJobs((cur) => cur.map((j) => (j.id === id ? { ...j, status } : j)));
+		});
+		try {
+			await updateJobStatus(id, status);
+		} catch {
+			// ignore; if needed we could revert on failure
+		}
+	}, []);
 
-	const setNotes = async (id: string, notes: string) => {
+	const setNotes = useCallback(async (id: string, notes: string) => {
 		await updateJobNotes(id, notes);
 		setJobs((cur) => cur.map((j) => (j.id === id ? { ...j, notes } : j)));
-	};
+	}, []);
 
 	const toggleFavorite = async (id: string) => {
 		await dbToggleFavorite(id);

@@ -1,4 +1,4 @@
-import { useJobs } from '../state/JobsContext';
+import React, { useCallback } from 'react';
 import type { JobStatus } from '../types';
 
 const options: { label: string; value: JobStatus }[] = [
@@ -11,14 +11,23 @@ const options: { label: string; value: JobStatus }[] = [
 	{ label: 'Referral', value: 'referral' },
 ];
 
-export function StatusDropdown({ id, value }: { id: string; value: JobStatus }) {
-	const { setStatus } = useJobs();
+export const StatusDropdown = React.memo(function StatusDropdown({
+	id,
+	value,
+	onChange,
+}: {
+	id: string;
+	value: JobStatus;
+	onChange: (id: string, value: JobStatus) => void;
+}) {
+	const handleChange = useCallback(
+		(e: React.ChangeEvent<HTMLSelectElement>) => {
+			onChange(id, e.target.value as JobStatus);
+		},
+		[onChange, id],
+	);
 	return (
-		<select
-			value={value}
-			onChange={(e) => setStatus(id, e.target.value as JobStatus)}
-			className="select"
-		>
+		<select value={value} onChange={handleChange} className="select">
 			{options.map((o) => (
 				<option key={o.value} value={o.value}>
 					{o.label}
@@ -26,6 +35,6 @@ export function StatusDropdown({ id, value }: { id: string; value: JobStatus }) 
 			))}
 		</select>
 	);
-}
+});
 
 
